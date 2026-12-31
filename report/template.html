@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hedge Fund Simulation</title>
+<style>/*STYLE*/</style></head>
+<body>
+<header><div class="wrap head">
+<div class="brand"><svg width="35" height="35" viewBox="0 0 34 32" fill="none" stroke="#92d6b8" stroke-width="2.6"><path d="M4 28V18M12 28V11M20 28V17M28 28V5M2 12l10-8 8 6 10-9"/></svg><strong>Hedge Fund Simulation</strong><span>Equity research</span></div>
+<div class="htools"><span class="paper">Paper only</span><button class="outline" id="lesson">Answer key</button></div></div></header>
+<div class="bar"><div class="wrap"><nav id="nav" aria-label="Eight steps"></nav><div id="mobilenav"><select aria-label="Choose a step" id="steps"></select><span id="counter"></span></div></div></div>
+<main class="wrap">
+<div class="intro"><div><div class="kicker" id="kicker"></div><h1 id="title"></h1></div>
+<div class="filter"><button class="plain" id="reset" hidden type="button" onclick="resetExample()">Reset inputs ↺</button><label>Example<select id="basket"><option value="demo">A–F · Worked example</option><option value="smurfit">Smurfit · 12 months</option><option value="decade">Packaging Corp. · 10 years</option></select></label><label id="monthwrap">Holding month<select id="month"></select></label></div></div>
+<div id="screen"></div>
+<div class="bottom"><button class="plain" id="prev">← Back</button><button class="action" id="next"></button></div>
+<footer><span>Research by Steven Amet</span><span>Paper simulation in USD &nbsp; · &nbsp; No orders sent &nbsp; · &nbsp; No investment advice</span><button class="plain" id="method">Data &amp; method</button></footer>
+</main>
+<dialog id="dialog"><div class="modalhead"><span class="kicker" id="modalname"></span><button aria-label="Close" onclick="document.getElementById('dialog').close()">×</button></div><div id="modalbody"></div></dialog>
+<script id="data" type="application/json">/*DATA*/</script><script>/*JS*/</script></body></html>

@@ -1,0 +1,8 @@
+-r requirements.txt
+pandas-market-calendars==5.7.2
+yfinance==1.9.0
+requests>=2.32,<3
+pytest>=8.3,<10
+nbformat>=5.10,<6
+jupyterlab>=4.3,<5
+ruff>=0.10

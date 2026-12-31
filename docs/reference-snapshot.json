@@ -1,0 +1,59 @@
+{
+  "until_exclusive": "2026-12-31",
+  "issued": "2026-12-31",
+  "hashes": {
+    "prices.csv": "111030de31926b30298ca85bc16da7367fd128b23b8b3778265b2663a4ff286c",
+    "quarters.csv": "1d4042a8adad15f0e1ab35afe42881932a1005565259d3c0abed76558cbcb474"
+  },
+  "issuers": {
+    "SW": {
+      "name": "Smurfit Westrock",
+      "sector": "Packaging",
+      "cik": 2005951,
+      "prices": "https://finance.yahoo.com/quote/SW/history/",
+      "sec": "https://data.sec.gov/api/xbrl/companyfacts/CIK0002005951.json"
+    },
+    "AAPL": {
+      "name": "Apple",
+      "sector": "Technology",
+      "cik": 320193,
+      "prices": "https://finance.yahoo.com/quote/AAPL/history/",
+      "sec": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json"
+    },
+    "MSFT": {
+      "name": "Microsoft",
+      "sector": "Technology",
+      "cik": 789019,
+      "prices": "https://finance.yahoo.com/quote/MSFT/history/",
+      "sec": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json"
+    },
+    "KO": {
+      "name": "Coca-Cola",
+      "sector": "Beverages",
+      "cik": 21344,
+      "prices": "https://finance.yahoo.com/quote/KO/history/",
+      "sec": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000021344.json"
+    },
+    "JNJ": {
+      "name": "Johnson & Johnson",
+      "sector": "Healthcare",
+      "cik": 200406,
+      "prices": "https://finance.yahoo.com/quote/JNJ/history/",
+      "sec": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000200406.json"
+    },
+    "HD": {
+      "name": "Home Depot",
+      "sector": "Retail",
+      "cik": 354950,
+      "prices": "https://finance.yahoo.com/quote/HD/history/",
+      "sec": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000354950.json"
+    },
+    "PKG": {
+      "name": "Packaging Corp. of America",
+      "sector": "Packaging",
+      "cik": 75677,
+      "prices": "https://finance.yahoo.com/quote/PKG/history/",
+      "sec": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000075677.json"
+    }
+  }
+}
