@@ -1,7 +1,7 @@
 function mandate() {
   if (demo()) return startExample()
   const k = basket === "smurfit"
-  return `${stats()}<div class="cols">${chartCard()}<section class="card dark"><div class="eyebrow">Starting paper account · USD</div>
+  return `${stats()}<div class="cols">${chartCard()}<section class="card dark"><div class="eyebrow">${labelled("Starting paper account · USD", "Starting paper account")}</div>
  <div class="hero-value">$100,000</div><p>Each strategy selects two stocks every month. Each selection is worth 15%.</p>${budget("30%", "10%")}</section></div>
  <section class="card">${heading("The six-stock universe", tag("Long only · No leverage"))}
  <div class="holdings">${d()
@@ -62,7 +62,7 @@ function factor(i) {
  <div class="cols"><section class="card">${heading(title, tag("Top two receive 15% each"))}
  <div style="margin-top:22px">${rs.map((v, j) => `<button class="barchart ${j < 2 ? "sel" : ""}" onclick="sym='${v.symbol}';render()" aria-label="Inspect ${v.symbol}"><span>${v.symbol}</span><div><i style="left:${pc((Math.min(v[key], 0) - min) / range)};width:${pc(Math.abs(v[key]) / range)};" class="${v[key] < 0 ? "negative" : ""}"></i><span style="position:absolute;left:${pc(-min / range)};height:100%;border-left:1px solid var(--muted)"></span></div><b>${pc(v[key])}</b></button>`).join("")}</div>
  <div class="picks">${topTwo.map((v) => `<strong>${v.symbol} · 15%</strong>`).join("")}<small>${money(r.start * 0.15)} per pick</small></div><p class="note">Select a bar to check its calculation.</p></section>
- <section class="card">${heading(names[sym], tag("#" + selected[key + "_rank"] + " of 6"))}
+ <section class="card">${heading(names[sym], tag("#" + selected[key + "_rank"] + " of 6"), "Selected stock")}
  <div class="formula"><small>${val[i === 0 ? 1 : 0]} ÷ ${val[i === 0 ? 0 : 1]} ${i === 0 ? "− 1" : ""}</small><strong>${pc(selected[key])}</strong>${selected[key + "_rank"] <= 2 ? "Selected · 15% vote" : "Outside the top two"}</div>
  <p>${explain}</p>${demo() ? editCard(i, selected) : ""}<p class="note">${demo() ? "Input changes carry through the remaining steps." : i === 0 ? "Prices shown to cents. Rankings use the full adjusted values." : "Period ended " + dt(selected.period_end) + " · Filed " + dt(selected.filed) + ". Rounded display values may differ slightly."}</p></section></div>
  <section class="card">${heading("Ranking ledger", downloadBtn("saveMonth()"))}
@@ -97,6 +97,7 @@ function combine() {
  <section class="card">${heading("How the votes overlap", tag(period()))}<div id="combined"></div></section>`
 }
 function paintCap() {
+  closeHelp()
   const rs = list(),
     w = (v) => Math.min(cap, v.raw),
     cash = 1 - sum(rs, w),
@@ -113,8 +114,8 @@ function paintCap() {
   $("weights").innerHTML =
     line("Stock exposure", pc(1 - cash, 0)) + line("Cash target", pc(cash, 0) + " · " + money(cash * v))
   $("shock").innerHTML =
-    line("Before limit · " + pc(a.raw, 0), money(-a.raw * v * loss)) +
-    line("After limit · " + pc(w(a), 0), money(-w(a) * v * loss)) +
+    line("Before limit · " + pc(a.raw, 0), money(-a.raw * v * loss), "Before limit") +
+    line("After limit · " + pc(w(a), 0), money(-w(a) * v * loss), "After limit") +
     line("Impact on NAV", pc(-w(a) * loss))
   $("combined").innerHTML = table(
     ["Stock", "Momentum", "Value", "Quality", "Combined", "Target", "Target USD"],

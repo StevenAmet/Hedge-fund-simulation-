@@ -62,7 +62,7 @@ function backtest() {
  )}</div></section>`
 }
 const tradeRows = () => (showPreview ? d().preview : list())
-function orders() {
+function orderTotals() {
   const rs = tradeRows(),
     r = row(),
     start = showPreview ? r.cash : r.start_cash,
@@ -71,6 +71,10 @@ function orders() {
     fees = sum(rs, (v) => v.fee),
     cash = showPreview ? d().preview_cash : r.opening_cash,
     credits = cash - start + buys - sales + fees
+  return { rs, r, start, buys, sales, fees, cash, credits }
+}
+function orders() {
+  const { rs, r, start, buys, sales, fees, cash, credits } = orderTotals()
   const a = rs.find((x) => x.symbol === "D") || rs.find((x) => x.order !== 0) || rs[0]
   return `${msg(demo() ? "Next opening trade" : dt(rs[0].signal) + " → " + dt(rs[0].fill), demo() ? "Use the last closing price to calculate whole shares. The opening price is the same in this example." : showPreview ? "Order preview from the November close. No December returns enter the results." : "Quantities use the prior close. The simulation reduces quantities at the open if a price gap threatens the cap or cash reserve.")}
  ${d().preview && !showPreview ? '<div><button class="plain" id="preview" onclick="showPreview=true;ix=d().months.length-1;render()">View the 1 Dec 2026 order preview →</button></div>' : ""}
@@ -105,8 +109,8 @@ function orders() {
  )}
  <p class="note">${a.symbol} · ${money((showPreview ? r.equity : r.start) * a.weight)} ÷ ${money(a.close)} rounds down to ${a.requested} whole shares. ${a.start_qty + a.order !== a.requested ? "The opening check reduced the target to " + (a.start_qty + a.order) + ". " : ""}With ${a.start_qty} shares already held, the change is ${sign(a.order) + a.order}.</p></section>
  <div class="equal"><section class="card">${heading("Cash after orders")}
- ${line("Starting cash", money(start))}${Math.abs(credits) > 0.005 ? line("Opening dividends", money(credits)) : ""}${line("Sales", change(sales))}${line("Purchases", change(-buys))}${line("Costs on " + money(sales + buys), change(-fees))}
- <div class="formula">Cash after fees<strong>${money(cash)}</strong>At least 10% of opening equity remains in cash.</div>
+ ${line("Starting cash", money(start))}${Math.abs(credits) > 0.005 ? line("Opening dividends", money(credits)) : ""}${line("Sales", change(sales))}${line("Purchases", change(-buys))}${line("Costs on " + money(sales + buys), change(-fees), "Order costs")}
+ <div class="formula">${labelled("Cash after fees")}<strong>${money(cash)}</strong>At least 10% of opening equity remains in cash.</div>
  <p class="note">Later dividends appear in the month-end review. No orders leave this simulation.</p></section>
  <section class="card">${heading("Check open orders")}
  <p>Enter pending buys as positive shares and sales as negative shares. ${demo() ? "Try −50 for D to see how a duplicate is avoided." : "This check leaves the historical replay unchanged."}</p>
@@ -168,7 +172,7 @@ function review() {
      ]),
  )}
  <p class="note">${basket === "smurfit" ? "Smurfit Westrock was eligible for all 12 months and did not finish in the top two on any signal. Its zero weight follows the rules." : "The decade study contains Packaging Corp. of America throughout. No SW shares enter this account."}</p></section>`
-  return `<div class="stats">${stat("Starting equity", money(r.start), period())}${stat("Net change", money(r.pnl), pc(r.ret, 3) + " after costs", tone(r.pnl))}${stat("Ending equity", money(r.equity), demo() ? "One simulated month" : dt(r.end))}${stat("Closing cash", money(r.cash), pc(r.cash / r.equity) + " of equity")}</div>
+  return `<div class="stats">${stat("Starting equity", money(r.start), period())}${stat("Net change", money(r.pnl), pc(r.ret, 3) + " after costs", tone(r.pnl), "Monthly net change")}${stat("Ending equity", money(r.equity), demo() ? "One simulated month" : dt(r.end))}${stat("Closing cash", money(r.cash), pc(r.cash / r.equity) + " of equity")}</div>
  ${
    demo()
      ? msg(
@@ -188,14 +192,14 @@ function review() {
        )
  }
  <section class="card">${heading("Monthly profit and loss", downloadBtn("saveMonth()", "Export ledger ↓"))}
- ${table(["Stock", "Net change", "Price P&L", "Dividends", "Fees paid", "Shares", "Closing price", "End holding"], rs.map((v) => [v.symbol, change(v.pnl), change(v.price_pnl), money(v.dividend), money(v.fee), v.end_qty, money(v.end_close), money(v.end_value)]).concat([["Total", change(r.pnl), change(r.market), money(r.dividends), money(r.fees), "—", "—", money(r.equity - r.cash)]]), "", (i) => i === 6)}
+ ${table(["Stock", "Net change", "Price P&L", "Dividends", "Fees paid", "Shares", ["Closing price", "Month-end price"], "End holding"], rs.map((v) => [v.symbol, change(v.pnl), change(v.price_pnl), money(v.dividend), money(v.fee), v.end_qty, money(v.end_close), money(v.end_value)]).concat([["Total", change(r.pnl), change(r.market), money(r.dividends), money(r.fees), "—", "—", money(r.equity - r.cash)]]), "", (i) => i === 6)}
  <p class="note">Price P&amp;L equals end holdings less starting holdings, less purchases plus sales. Add income and subtract fees to reconcile the net change.</p></section>
  <div class="equal"><section class="card">${heading("Reconcile every dollar")}
  ${line("Opening account", money(r.start))}${line("Price movement", change(r.market))}${line("Dividends", change(r.dividends))}${line("Trading costs", change(-r.fees))}${line("Closing account", money(r.equity))}
  <p class="note">The closing account equals ${money(r.equity - r.cash)} in shares plus ${money(r.cash)} in cash.</p></section>
  <section class="card">${heading("Check a paper statement")}
  <p>Enter closing cash and shares. The example starts reconciled. Change any one field to test the pause.</p>
- <div class="inputrow">${rs.map((s, i) => `<label class="field">${s.symbol} shares<input id="held${i}" type="number" min="0" step="1" value="${s.end_qty}" oninput="reconcile()"></label>`).join("")}<label class="field" style="grid-column:span 2">Cash in USD<input id="balance" type="number" min="0" step=".01" value="${r.cash.toFixed(2)}" oninput="reconcile()"></label></div>
+ <div class="inputrow">${rs.map((s, i) => `<div class="field"><div><label for="held${i}">${s.symbol} shares</label>${help("Statement shares", s.symbol)}</div><input id="held${i}" type="number" min="0" step="1" value="${s.end_qty}" oninput="reconcile()"></div>`).join("")}<div class="field" style="grid-column:span 2"><div><label for="balance">Cash in USD</label>${help("Cash in USD")}</div><input id="balance" type="number" min="0" step=".01" value="${r.cash.toFixed(2)}" oninput="reconcile()"></div></div>
  <div id="check" role="status" class="check"></div></section></div>
  <div id="afterCheck">${explain}</div>`
 }
@@ -212,11 +216,22 @@ function reconcile() {
   $("afterCheck").hidden = !ok
 }
 function modal(title, html) {
+  closeHelp()
   $("modalname").textContent = title
   $("modalbody").innerHTML = html
-  $("dialog").showModal()
-  $("dialog").scrollTop = 0
-  markTables()
+  visibleFrame((bounds) => {
+    const dialog = $("dialog")
+    if (bounds) {
+      // Keep the close button and first table on screen in the tall Streamlit frame.
+      const inset = Math.min(64, bounds.height * 0.1)
+      dialog.style.inset = `${bounds.top + inset}px 0 auto`
+      dialog.style.margin = "0 auto"
+      dialog.style.maxHeight = `${bounds.height - 2 * inset}px`
+    }
+    dialog.showModal()
+    dialog.scrollTop = 0
+    markTables()
+  })
 }
 $("lesson").onclick = () => {
   const x = source.lesson,
@@ -236,7 +251,7 @@ $("lesson").onclick = () => {
  <h3>05–06 &nbsp; Limit overlap and test the downside</h3><p>D earns 45% before the limit and 30% after. That leaves 25% cash. A 20% fall in D now costs $6,000 instead of $9,000. Lowering the limit to 20% leaves 35% cash.</p>
  <h3>07 &nbsp; Simulate whole-share orders</h3>
  ${table(
-   ["Stock", "Held", "Target", "Change", "Fee", "Price P&L"],
+   ["Stock", "Held", ["Target", "Target shares"], "Change", "Fee", "Price P&L"],
    x.map((v) => [v.symbol, v.held, v.shares, deltaName(v.order), money(v.fee), change(v.pnl)]),
    "compact",
    (i) => i === 3,

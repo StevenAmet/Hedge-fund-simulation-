@@ -5,7 +5,7 @@ const source = JSON.parse($("data").textContent)
 if (!source.smurfit || !source.decade) {
   const selector = $("basket")
   selector.querySelectorAll('option:not([value="demo"])').forEach((choice) => choice.remove())
-  selector.closest("label").style.display = "none"
+  $("basketwrap").style.display = "none"
 }
 
 const steps = ["Mandate", "Momentum", "Value", "Quality", "Combine", "Backtest", "Orders", "Review"]
@@ -59,23 +59,29 @@ const money = (x) => usd(x + 0, 2),
 const tag = (x) => `<span class="tag">${x}</span>`
 const compact = (x) => (Math.abs(x) >= 1e9 ? usd(x / 1e9, 2) + "bn" : usd(x / 1e6, 1) + "m")
 const sum = (a, f) => a.reduce((z, x) => z + f(x), 0)
-const stat = (key, v, n, t = "") =>
-  `<div class="stat"><div class="eyebrow">${key}</div><span class="big ${t}">${v}</span><small>${n}</small></div>`
+const stat = (key, v, n, t = "", topic = key) =>
+  `<div class="stat"><div class="eyebrow">${labelled(key, topic)}</div><span class="big ${t}">${v}</span><small>${n}</small></div>`
 const msg = (head, body, c = "") => `<div class="ribbon ${c}"><b>${head}</b><span>${body}</span></div>`
-const heading = (a, b = "") => `<div class="top"><h2>${a}</h2>${b}</div>`
-const line = (label, v) => `<div class="row lineitem"><span>${label}</span><b>${v}</b></div>`
+const heading = (title, extra = "", topic = title) =>
+  `<div class="top"><h2>${labelled(title, topic)}</h2>${extra}</div>`
+const line = (label, v, topic = label) =>
+  `<div class="row lineitem"><span>${labelled(label, topic)}</span><b>${v}</b></div>`
 function budget(strategyAmount, cashAmount) {
   const parts = [...labels, "reserve"]
   const bar = parts.map((part) => `<span style="background:var(--${part})"></span>`).join("")
   const rows = parts.map((part, i) => {
     const cash = part === "reserve"
     const name = cash ? "Cash reserve" : steps[i + 1]
-    return `<div class="row"><span><i class="swatch" style="background:var(--${part})"></i>${name}</span><b>${cash ? cashAmount : strategyAmount}</b></div>`
+    return `<div class="row"><span><i class="swatch" style="background:var(--${part})"></i>${cash || !demo() ? labelled(name) : name}</span><b>${cash ? cashAmount : strategyAmount}</b></div>`
   })
   return `<div class="budget" aria-hidden="true">${bar}</div>${rows.join("")}`
 }
 function table(cols, rs, klass = "", sel = () => false) {
-  return `<div class="scroll"><table class="${klass}"><thead><tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${rs.map((r, i) => `<tr class="${sel(i) ? "selected" : ""}">${r.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
+  const headers = cols.map((col) => {
+    const [label, topic] = Array.isArray(col) ? col : [col, col]
+    return `<th scope="col">${labelled(label, topic)}</th>`
+  })
+  return `<div class="scroll"><table class="${klass}"><thead><tr>${headers.join("")}</tr></thead><tbody>${rs.map((r, i) => `<tr class="${sel(i) ? "selected" : ""}">${r.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
 }
 function download(file, rows) {
   const fields = Object.keys(rows[0])
@@ -126,6 +132,7 @@ $("month").onchange = (e) => {
 $("next").onclick = () => go((step + 1) % 8)
 $("prev").onclick = () => go(step - 1)
 function render() {
+  closeHelp()
   if (demo()) lessonSimulation()
   $("reset").hidden = !demo() || step === 0
   $("lesson").textContent = demo() ? "Answer key" : "Slide example"
@@ -142,6 +149,7 @@ function render() {
     pad(step + 1) +
     " / 08     ·     " +
     (demo() ? "Paper walkthrough" : basket === "smurfit" ? "Smurfit basket" : "Separate 10-year study")
+  $("kicker").insertAdjacentHTML("beforeend", help(titles[step]))
   $("title").textContent = titles[step]
   $("monthwrap").style.display = demo() || step === 0 || step === 5 ? "none" : "flex"
   $("month").innerHTML = demo()

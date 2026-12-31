@@ -111,7 +111,7 @@ function editCard(i, s) {
   const field = ["p1", "eps", "gp"][i],
     title = ["Adjusted price one month ago", "Trailing EPS in USD", "Gross profit in USD millions"][i]
   return `<form class="editor" onsubmit="event.preventDefault();editNumber('${field}','${s.symbol}',$('newInput').value)">
- <label class="field">${title}<div class="inline"><input aria-label="${title}" type="number" step="any" id="newInput" value="${s[field] / (i === 2 ? 1e6 : 1)}"><button class="action">Apply</button></div></label>
+ <div class="field"><div><label for="newInput">${title}</label>${help(title)}</div><div class="inline"><input type="number" step="any" id="newInput" value="${s[field] / (i === 2 ? 1e6 : 1)}"><button class="action">Apply</button></div></div>
  <div class="bad" role="alert" id="editWarn"></div></form>`
 }
 const glyphs = [
@@ -126,9 +126,9 @@ function startExample() {
     "Which companies earned the most gross profit per dollar of assets?",
   ]
   return `<div class="cols"><section class="card overview">${heading("One account, three strategies", tag("Monthly rebalance"))}
- <p>Start with six hypothetical stocks. The goal is to beat an equal-weight portfolio after trading costs. Follow the steps or select a strategy to see how it picks two stocks.</p>
- ${rules.map((r, i) => `<button class="rulebtn" onclick="go(${i + 1})"><span class="icon"><svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${glyphs[i]}</svg></span><span><b>${steps[i + 1]}</b><small>${r}</small></span><span class="terr">→</span></button>`).join("")}</section>
- <section class="card dark"><div class="eyebrow">Starting paper account · USD</div>
+ <p>Start with six hypothetical stocks. The goal is to beat an equal-weight portfolio after trading costs. Hover over or tap a <b>?</b> for help. Select a strategy to see its two picks.</p>
+ ${rules.map((r, i) => `<div class="rulebtn"><span class="icon"><svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${glyphs[i]}</svg></span><span><button class="rule-link" onclick="go(${i + 1})">${steps[i + 1]}</button>${help(steps[i + 1])}<small>${r}</small></span><span aria-hidden="true" class="terr">→</span></div>`).join("")}</section>
+ <section class="card dark"><div class="eyebrow">${labelled("Starting paper account · USD", "Starting paper account")}</div>
  <div class="hero-value">$100,000</div><p>Each strategy has $30,000 to split between two picks. Keep at least $10,000 in reserve at the first rebalance.</p>
  ${budget("$30,000", "$10,000")}</section></div>
  <section class="card">${heading("Starting holdings", tag("$20,000 in cash before trades"))}

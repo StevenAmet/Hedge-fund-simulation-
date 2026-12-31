@@ -248,8 +248,8 @@ th,
 .inline {
   gap: 12px;
 }
-.filter label,
-label.field {
+.filter .filter-field,
+.field {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -874,7 +874,7 @@ summary {
   .equal {
     grid-template-columns: 100%;
   }
-  .filter label {
+  .filter .filter-field {
     flex: 1;
     min-width: 0;
     max-width: 260px;
@@ -953,7 +953,7 @@ summary {
   .filter {
     gap: 9px;
   }
-  .filter label:first-child {
+  .filter .filter-field:first-child {
     flex: 1.25;
   }
   .filter select {
@@ -1106,7 +1106,7 @@ summary {
     align-items: flex-start;
     flex-direction: column;
   }
-  .filter label:first-child {
+  .filter .filter-field:first-child {
     flex: 1.15;
   }
 }
@@ -1115,6 +1115,7 @@ summary {
   margin-bottom: 17px;
 }
 .rulebtn {
+  position: relative;
   display: grid;
   grid-template-columns: 52px 1fr 30px;
   align-items: center;
@@ -1127,7 +1128,7 @@ summary {
 .rulebtn:last-child {
   padding-bottom: 0;
 }
-.rulebtn b {
+.rule-link {
   font-size: 16px;
   letter-spacing: -0.02em;
   font-weight: 595;
@@ -1146,11 +1147,11 @@ summary {
   border-radius: 11px;
   color: var(--primary);
 }
-.rulebtn:nth-of-type(2) .icon {
+.rulebtn + .rulebtn .icon {
   background: #f0ebff;
   color: #6844ae;
 }
-.rulebtn:nth-of-type(3) .icon {
+.rulebtn + .rulebtn + .rulebtn .icon {
   background: #def6f3;
   color: var(--positive);
 }
@@ -1247,10 +1248,10 @@ summary {
   .rulebtn {
     padding: 12px 0;
   }
-  .filter label:first-of-type {
+  .filter .filter-field:first-of-type {
     flex: 1.35;
   }
-  .filter label {
+  .filter .filter-field {
     max-width: 100%;
   }
 }
@@ -1280,4 +1281,142 @@ summary {
   .brand strong {font-size: clamp(14px, 4.65vw, 19px)}
   .brand svg {width: 23px}
   .outline {font-size: 11px; padding: 7px 8px}
+}
+
+/* The row remains a link-sized target while its help button acts independently. */
+.rule-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.rule-link:focus-visible::after {
+  outline: 2px solid var(--primary);
+  border-radius: 6px;
+}
+.rule-link:focus-visible {
+  outline: none;
+}
+.rulebtn .help {
+  position: relative;
+}
+.term {
+  white-space: nowrap;
+}
+button.help {
+  -webkit-tap-highlight-color: transparent;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -5px -4px -5px 2px;
+  vertical-align: middle;
+  color: #355d9b;
+  border-radius: 50%;
+  font: 650 12px/1 var(--font);
+  letter-spacing: 0;
+}
+.help span {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  background: #edf4ff;
+  border: 1px solid #aac2e4;
+  border-radius: 50%;
+}
+th .help,
+.eyebrow .help,
+.field .help {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+  margin: -4px -4px -4px 1px;
+}
+th .help span,
+.eyebrow .help span,
+.field .help span {
+  width: 15px;
+  height: 15px;
+}
+.dark .help {
+  color: #e6f0ff;
+}
+.dark .help span {
+  background: #294770;
+  border-color: #779ccf;
+}
+.help:hover,
+.help[aria-expanded="true"] {
+  opacity: 1;
+}
+.help:hover span,
+.help:focus-visible span,
+.help[aria-expanded="true"] span {
+  color: white;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.dark .help[aria-expanded="true"] span {
+  background: white;
+  border-color: white;
+  color: var(--navy);
+}
+#help-note {
+  position: fixed;
+  z-index: 20;
+  width: min(320px, 100vw - 20px);
+  background: var(--navy);
+  color: white;
+  padding: 14px 16px;
+  border: 1px solid #405b83;
+  border-radius: 11px;
+  box-shadow: 0 6px 24px #081c3f33;
+  font: 14px/1.48 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+#help-note::before {
+  content: "";
+  position: absolute;
+  left: var(--point);
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  background: var(--navy);
+  border-top: 1px solid #405b83;
+  border-left: 1px solid #405b83;
+  transform: translateX(-50%) rotate(45deg);
+}
+#help-note.above::before {
+  top: auto;
+  bottom: -6px;
+  transform: translateX(-50%) rotate(225deg);
+}
+#help-note strong {
+  font-size: 15px;
+  font-weight: 650;
+}
+#help-note p {
+  margin: 5px 0 0;
+  color: #e6effc;
+  font: inherit;
+}
+#help-note p:last-child {
+  border-top: 1px solid #415677;
+  margin-top: 10px;
+  padding-top: 9px;
+  color: #abdfef;
+}
+#help-note p:empty {
+  display: none;
+}
+@media (max-width: 860px) {
+  .overview h2 {
+    font-size: clamp(18px, 5.3vw, 21px);
+  }
+  .field > div:first-child {
+    line-height: 1.3;
+  }
+  .filter .filter-field {
+    min-width: 0;
+  }
 }

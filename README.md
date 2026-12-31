@@ -6,6 +6,8 @@
 
 A personal quantitative software engineering project by Steven Amet. Educational simulation only. No broker connection, no external capital and no financial advice.
 
+Hover over a **?**, tap it or use **Tab** to see what a figure means. For example, lower the position limit in **Combine** to 20% and open the **Cash target** explanation to see why cash rises to $35,000 with the original inputs. Move the pointer away, tap elsewhere or press **Escape** with the icon focused to close the explanation.
+
 ## Run locally
 
 A fresh checkout includes the complete A–F simulation. It starts without a market data account or API keys. Run these commands in the repository with Python 3.12.
@@ -80,6 +82,8 @@ python -m jupyterlab Hedge-Fund-Simulation.ipynb
 ```
 
 The offline checks exercise the Streamlit entry point, exported dashboard, notebook, rankings, cash, stress test, order checks and reconciliation. The historical tests run when the optional inputs are present.
+
+The optional browser tests check the question marks with touch, keyboard and mouse input. To include them, run `python -m pip install playwright` and `python -m playwright install chromium` before running pytest. You can also set `CHROMIUM_PATH` to an existing Chromium executable.
 
 ### Recreate the historical examples privately
 

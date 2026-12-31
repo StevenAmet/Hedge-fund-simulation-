@@ -39,6 +39,8 @@ def render_dashboard(dest: Path = ROOT / "output") -> str:
         + read("app.js")
         + "\n"
         + read("lesson.js")
+        + "\n"
+        + read("help.js")
         + "\nrender();"
     )
     html = page.replace("/*STYLE*/", css).replace("/*JS*/", js).replace("/*DATA*/", data)
