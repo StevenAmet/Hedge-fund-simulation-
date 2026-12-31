@@ -2,8 +2,7 @@ function mandate() {
   if (demo()) return startExample()
   const k = basket === "smurfit"
   return `${stats()}<div class="cols">${chartCard()}<section class="card dark"><div class="eyebrow">Starting paper account · USD</div>
- <div class="hero-value">$100,000</div><p>Each strategy selects two stocks every month. Each selection is worth 15%.</p><div class="budget"><span></span><span></span><span></span><span></span></div>
- ${["Momentum", "Value", "Quality", "Cash reserve"].map((s, i) => `<div class="row"><span><i class="swatch" style="background:${["#86d3b1", "#b3cae0", "#e2af7b", "#788f93"][i]}"></i>${s}</span><b>${i === 3 ? "10%" : "30%"}</b></div>`).join("")}</section></div>
+ <div class="hero-value">$100,000</div><p>Each strategy selects two stocks every month. Each selection is worth 15%.</p>${budget("30%", "10%")}</section></div>
  <section class="card">${heading("The six-stock universe", tag("Long only · No leverage"))}
  <div class="holdings">${d()
    .symbols.map((s) => `<div class="security"><b>${s}</b><small>${names[s]}</small></div>`)
@@ -61,7 +60,7 @@ function factor(i) {
       )
   return `${hint}
  <div class="cols"><section class="card">${heading(title, tag("Top two receive 15% each"))}
- <div style="margin-top:22px">${rs.map((v, j) => `<button class="barchart ${j < 2 ? "sel" : ""}" onclick="sym='${v.symbol}';render()" aria-label="Inspect ${v.symbol}"><span>${v.symbol}</span><div><i style="left:${pc((Math.min(v[key], 0) - min) / range)};width:${pc(Math.abs(v[key]) / range)};background:${j < 2 ? "#00705d" : v[key] < 0 ? "#c79367" : "#a7bbb6"}"></i><span style="position:absolute;left:${pc(-min / range)};height:100%;border-left:1px solid #627b7a"></span></div><b>${pc(v[key])}</b></button>`).join("")}</div>
+ <div style="margin-top:22px">${rs.map((v, j) => `<button class="barchart ${j < 2 ? "sel" : ""}" onclick="sym='${v.symbol}';render()" aria-label="Inspect ${v.symbol}"><span>${v.symbol}</span><div><i style="left:${pc((Math.min(v[key], 0) - min) / range)};width:${pc(Math.abs(v[key]) / range)};" class="${v[key] < 0 ? "negative" : ""}"></i><span style="position:absolute;left:${pc(-min / range)};height:100%;border-left:1px solid var(--muted)"></span></div><b>${pc(v[key])}</b></button>`).join("")}</div>
  <div class="picks">${topTwo.map((v) => `<strong>${v.symbol} · 15%</strong>`).join("")}<small>${money(r.start * 0.15)} per pick</small></div><p class="note">Select a bar to check its calculation.</p></section>
  <section class="card">${heading(names[sym], tag("#" + selected[key + "_rank"] + " of 6"))}
  <div class="formula"><small>${val[i === 0 ? 1 : 0]} ÷ ${val[i === 0 ? 0 : 1]} ${i === 0 ? "− 1" : ""}</small><strong>${pc(selected[key])}</strong>${selected[key + "_rank"] <= 2 ? "Selected · 15% vote" : "Outside the top two"}</div>
@@ -108,9 +107,9 @@ function paintCap() {
   $("allocation").innerHTML =
     rs
       .map((s, i) =>
-        w(s) ? `<div style="width:${pc(w(s))};background:${symbols[i]}">${s.symbol}</div>` : "",
+        w(s) ? `<div class="asset-${i}" style="width:${pc(w(s))}">${s.symbol}</div>` : "",
       )
-      .join("") + `<div style="width:${pc(cash)};background:#67747a">Cash</div>`
+      .join("") + `<div style="width:${pc(cash)}">Cash</div>`
   $("weights").innerHTML =
     line("Stock exposure", pc(1 - cash, 0)) + line("Cash target", pc(cash, 0) + " · " + money(cash * v))
   $("shock").innerHTML =

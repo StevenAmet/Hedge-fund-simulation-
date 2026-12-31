@@ -1,10 +1,12 @@
 # Hedge Fund Simulation
 
+[**Open the live Streamlit dashboard →**](https://hedge-fund-simulation-sa.streamlit.app/)
+
 **A $100,000 paper account, six stocks and three monthly selection rules.** Follow the original eight-step example, change one assumption, then inspect the effect on cash, trades and profit. All figures are in US dollars.
 
 A personal quantitative software engineering project by Steven Amet. Educational simulation only. No broker connection, no external capital and no financial advice.
 
-## Run the Streamlit app
+## Run locally
 
 A fresh checkout includes the complete A–F simulation. It starts without a market data account or API keys. Run these commands in the repository with Python 3.12.
 
@@ -15,7 +17,7 @@ python -m streamlit run app.py
 
 Open the local address printed by Streamlit. On a phone, use the numbered menu or **Next** to follow the eight steps. The **Answer key** shows the original numbers as you work. Reset the inputs to undo changes. You can also download the self-contained HTML dashboard from the app.
 
-For Streamlit Community Cloud, select the repository, the branch with this project and the entry point `app.py`. No secrets are needed for the A–F example.
+To deploy your own copy on Streamlit Community Cloud, select your repository, the `main` branch and `app.py` as the entry point.
 
 For the Python calculations, open the [standalone notebook](Hedge-Fund-Simulation.ipynb) in Jupyter and choose **Run All**. The notebook only imports pandas and the Python standard library.
 

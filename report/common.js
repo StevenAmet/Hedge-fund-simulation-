@@ -21,7 +21,6 @@ const titles = [
 ]
 const labels = ["momentum", "value", "quality"]
 const names = source.names
-const symbols = ["#00695c", "#307e80", "#9f6037", "#50678b", "#8c667b", "#5b7955"]
 let basket = "demo",
   step = 0,
   ix = 0,
@@ -65,6 +64,16 @@ const stat = (key, v, n, t = "") =>
 const msg = (head, body, c = "") => `<div class="ribbon ${c}"><b>${head}</b><span>${body}</span></div>`
 const heading = (a, b = "") => `<div class="top"><h2>${a}</h2>${b}</div>`
 const line = (label, v) => `<div class="row lineitem"><span>${label}</span><b>${v}</b></div>`
+function budget(strategyAmount, cashAmount) {
+  const parts = [...labels, "reserve"]
+  const bar = parts.map((part) => `<span style="background:var(--${part})"></span>`).join("")
+  const rows = parts.map((part, i) => {
+    const cash = part === "reserve"
+    const name = cash ? "Cash reserve" : steps[i + 1]
+    return `<div class="row"><span><i class="swatch" style="background:var(--${part})"></i>${name}</span><b>${cash ? cashAmount : strategyAmount}</b></div>`
+  })
+  return `<div class="budget" aria-hidden="true">${bar}</div>${rows.join("")}`
+}
 function table(cols, rs, klass = "", sel = () => false) {
   return `<div class="scroll"><table class="${klass}"><thead><tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${rs.map((r, i) => `<tr class="${sel(i) ? "selected" : ""}">${r.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
 }
@@ -178,7 +187,7 @@ function draw() {
     low = width < 460
   const a = series.map((x) => (view ? x.equity_dd : x.equity)),
     b = series.map((x) => (view ? x.equal_dd : x.equal))
-  const l = low ? 42 : 60,
+  const l = low ? 52 : 60,
     r = width - 13,
     t = 12,
     bt = h - 28
@@ -193,17 +202,17 @@ function draw() {
     xy = (arr) => arr.map((v, i) => x(i).toFixed(2) + "," + y(v).toFixed(2)).join(" ")
   let content = ""
   for (let v = min; v <= max + unit * 0.001; v += unit)
-    content += `<path d="M${l} ${y(v)} H${r}" stroke="#d7dfdc" stroke-dasharray="3 4"/><text x="${l - 7}" y="${y(v) + 4}" text-anchor="end">${view ? pc(Math.abs(v) < 0.00001 ? 0 : v, unit === 0.025 ? 1 : 0) : "$" + Number((v / 1000).toFixed(1)) + "k"}</text>`
+    content += `<path d="M${l} ${y(v)} H${r}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${l - 7}" y="${y(v) + 4}" text-anchor="end">${view ? pc(Math.abs(v) < 0.00001 ? 0 : v, unit === 0.025 ? 1 : 0) : "$" + Number((v / 1000).toFixed(1)) + "k"}</text>`
   const count = low ? 3 : 6
   for (let j = 0; j < count; j++) {
     const i = Math.round(1 + ((a.length - 2) * j) / (count - 1)),
       s = series[i].date
     content += `<text x="${x(i)}" y="${h - 5}" text-anchor="${j === 0 ? "start" : j === count - 1 ? "end" : "middle"}">${basket === "smurfit" ? month(s.slice(0, 7)).replace(" 20", " ’") : s.slice(0, 4)}</text>`
   }
-  elem.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${width} ${h}" fill="#687980" font-family="Inter" font-size="10.5"><defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#14826d" stop-opacity=".16"/><stop offset="100%" stop-color="#14826d" stop-opacity=".01"/></linearGradient></defs>
+  elem.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${width} ${h}" fill="var(--muted)" font-size="10.5"><defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="var(--primary)" stop-opacity=".16"/><stop offset="100%" stop-color="var(--primary)" stop-opacity=".01"/></linearGradient></defs>
  ${content}<polygon fill="url(#wash)" points="${l},${bt} ${xy(a)} ${r},${bt}"/>
- <polyline stroke="#b87740" stroke-width="1.7" points="${xy(b)}" fill="none" stroke-linejoin="round"/><polyline stroke="#00695c" stroke-width="2.2" fill="none" stroke-linejoin="round" points="${xy(a)}"/>
- <circle r="3.5" cx="${r}" cy="${y(a.at(-1))}" fill="#00695c"/><circle r="3" cx="${r}" cy="${y(b.at(-1))}" fill="#b87740"/><line id="guide" stroke="#71878a" y1="${t}" y2="${bt}" visibility="hidden"/></svg><div class="tip" id="tip" hidden></div>`
+ <polyline stroke="var(--benchmark)" stroke-width="1.7" stroke-dasharray="6 3" points="${xy(b)}" fill="none" stroke-linejoin="round"/><polyline stroke="var(--primary)" stroke-width="2.2" fill="none" stroke-linejoin="round" points="${xy(a)}"/>
+ <circle r="3.5" cx="${r}" cy="${y(a.at(-1))}" fill="var(--primary)"/><circle r="3" cx="${r}" cy="${y(b.at(-1))}" fill="var(--benchmark)"/><line id="guide" stroke="var(--muted)" y1="${t}" y2="${bt}" visibility="hidden"/></svg><div class="tip" id="tip" hidden></div>`
   elem.onpointermove = elem.onpointerdown = (e) => {
     const display = (v) => (view ? pc(v) : money(v)),
       i = Math.min(

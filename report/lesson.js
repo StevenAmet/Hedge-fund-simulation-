@@ -130,8 +130,7 @@ function startExample() {
  ${rules.map((r, i) => `<button class="rulebtn" onclick="go(${i + 1})"><span class="icon"><svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${glyphs[i]}</svg></span><span><b>${steps[i + 1]}</b><small>${r}</small></span><span class="terr">→</span></button>`).join("")}</section>
  <section class="card dark"><div class="eyebrow">Starting paper account · USD</div>
  <div class="hero-value">$100,000</div><p>Each strategy has $30,000 to split between two picks. Keep at least $10,000 in reserve at the first rebalance.</p>
- <div class="budget"><span></span><span></span><span></span><span></span></div>
- ${["Momentum", "Value", "Quality", "Cash reserve"].map((s, i) => `<div class="row"><span><i class="swatch" style="background:${["#86d3b1", "#b3cae0", "#e2af7b", "#788f93"][i]}"></i>${s}</span><b>${i === 3 ? "$10,000" : "$30,000"}</b></div>`).join("")}</section></div>
+ ${budget("$30,000", "$10,000")}</section></div>
  <section class="card">${heading("Starting holdings", tag("$20,000 in cash before trades"))}
  <div class="holdings">${inputs.map((s) => `<div class="security"><b>Stock ${s.symbol}</b><small>${s.held} shares × ${usd(s.close)}</small><strong>${usd(s.held * s.close)}</strong></div>`).join("")}</div>
  <p class="note">Each selection adds 15% of the account. The position limit is ${pc(cap, 0)}. Excess weight goes to cash. No borrowing or short sales. Each buy and sale costs 0.10% of its value.</p></section>
