@@ -21,13 +21,13 @@ const titles = [
 ]
 const labels = ["momentum", "value", "quality"]
 const names = source.names
-let basket = "demo",
+let basket = source.initialStudy || "demo",
   step = 0,
-  ix = 0,
+  ix = basket === "demo" ? 0 : source[basket].months.length - 1,
   view = 0,
   cap = 0.3,
   loss = 0.2,
-  sym = "A",
+  sym = basket === "demo" ? "A" : source[basket].symbols[0],
   showPreview = false
 const d = () => source[basket],
   row = () => d().months[ix],
@@ -113,6 +113,7 @@ function go(i) {
 }
 $("steps").innerHTML = steps.map((s, i) => `<option value="${i}">${pad(i + 1)} &nbsp; ${s}</option>`).join("")
 $("steps").onchange = (e) => go(+e.target.value)
+$("basket").value = basket
 $("basket").onchange = (e) => {
   basket = e.target.value
   cap = 0.3
@@ -158,13 +159,15 @@ function render() {
       : basket === "smurfit" ? "Smurfit basket" : "Separate 10-year study")
   $("kicker").insertAdjacentHTML("beforeend", help(step === 0 ? "Investment mandate" : titles[step]))
   $("title").textContent = !demo() && step === 0 ? "Your portfolio" : titles[step]
-  $("monthwrap").style.display = demo() || step === 0 || step === 5 ? "none" : "flex"
-  $("month").innerHTML = demo()
+  const showMonths = !demo() && step !== 0 && step !== 5 && d().months.length > 0
+  $("month").innerHTML = !showMonths
     ? ""
     : d()
         .months.map((r, i) => `<option value="${i}">${month(r.month)}</option>`)
         .join("") + (step === 6 && d().preview ? '<option value="-1">Dec 2026 · preview</option>' : "")
-  $("month").value = showPreview ? -1 : ix
+  $("month").disabled = !showMonths
+  $("monthwrap").hidden = !showMonths
+  if (showMonths) $("month").value = showPreview ? -1 : ix
   $("prev").style.visibility = step ? "visible" : "hidden"
   $("next").textContent = step === 7 ? "Return to mandate ↑" : "Next · " + steps[step + 1] + "  →"
   $("screen").innerHTML = [

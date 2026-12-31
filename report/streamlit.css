@@ -1,0 +1,103 @@
+/* Native controls stay interactive without the standalone report's JavaScript. */
+.stMainBlockContainer {
+  max-width: 1160px;
+  padding: 4.25rem 2rem 3rem;
+  font-variant-numeric: tabular-nums;
+}
+.stMainBlockContainer h1, .stMainBlockContainer h3 {
+  font-family: "Aptos Display", Aptos, Inter, "Segoe UI", sans-serif;
+  letter-spacing: -.025em;
+}
+.stMainBlockContainer h3 { font-size: 1.28rem; padding: 0 }
+.stMainBlockContainer [data-testid="stVerticalBlockBorderWrapper"],
+.stMainBlockContainer [data-testid="stMetric"][data-border="true"] { border-color: #d7e2f1 }
+.stMainBlockContainer [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] > [data-testid="stHeading"]) {
+  background: white;
+  border-radius: 14px;
+}
+.stMainBlockContainer [data-testid="stTooltipIcon"] { color: #295ccb }
+.hf-banner, .hf-banner > div, .hf-cash, .hf-parts span, .hf-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.hf-banner {
+  background: #10233f;
+  color: #fff;
+  padding: 17px 24px;
+  border-radius: 14px;
+}
+.hf-banner b { font-size: 1.34rem; letter-spacing: -.025em }
+.hf-icon { color: #79b4ff; font-size: 24px; font-weight: bold; margin-right: 12px }
+.hf-banner > span {
+  color: #b7eee8;
+  font-size: .82rem;
+  border: 1px solid #34716e;
+  border-radius: 16px;
+  padding: 4px 11px;
+}
+.hf-title small, .hf-budget small {
+  color: #2357c6;
+  font-size: .71rem;
+  font-weight: 700;
+  letter-spacing: .13em;
+}
+.hf-title h1 {
+  font-weight: 650;
+  font-size: clamp(1.7rem, 3.6vw, 2.6rem);
+  margin: 0;
+  padding: 3px 0 1px;
+  color: #132744;
+  line-height: 1.1;
+}
+.st-key-controls { background: white; border: 1px solid #dbe3ef; border-radius: 13px; padding: 12px 20px 16px }
+.hf-budget {
+  border-radius: 14px;
+  color: #fff;
+  background: #172f53;
+  padding: 24px 26px 20px;
+}
+.hf-budget small, .hf-budget p { color: #d2e0fa }
+.hf-budget strong { display: block; font-size: 2.3rem; line-height: 1.23; margin-top: 6px }
+.hf-bar { height: 11px; border-radius: 4px; overflow: hidden; gap: 3px; margin: 21px 0 14px }
+.hf-bar i { flex: 3; height: 100%; background: #79b4ff }
+.hf-bar i:nth-child(2) { background: #bea8ff }
+.hf-bar i:nth-child(3) { background: #62d7c9 }
+.hf-bar i:nth-child(4) { flex: 1; background: #94a4bd }
+.hf-parts span { padding: 10px 0; border-bottom: 1px solid #ffffff25; font-size: .94rem }
+.hf-budget p { font-size: .91rem; margin: 15px 0 0; line-height: 1.5 }
+.hf-cash { padding: 12px 16px; border-radius: 10px; color: #315590; background: #eaf2ff; font-size: .87rem }
+.hf-cash b { display: block; color: #102d54; font-size: 1.22rem }
+.hf-cash span:last-child { text-align: right }
+.hf-grid { position: relative; border: 1px solid #dbe3ef; border-radius: 12px; background: #fff }
+.hf-grid > div { overflow-x: auto; border-radius: inherit }
+.hf-grid table { width: 100%; border-collapse: collapse; font-size: .91rem; white-space: nowrap }
+.hf-grid th, .hf-grid td { padding: 12px; text-align: right; border: 0; border-bottom: 1px solid #e3eaf3 }
+.hf-grid th:first-child, .hf-grid td:first-child { text-align: left; font-weight: 650 }
+.hf-grid th { background: #e9f0fc; font-size: .82rem; color: #314d77 }
+.hf-grid .pick { color: #1d51bc; background: #f0f6ff; font-weight: 600 }
+.hf-grid tr:last-child td { border-bottom: 0 }
+.hf-grid button {
+  display: inline-flex; cursor: help; justify-content: center; align-items: center;
+  width: 20px; height: 20px; border-radius: 50%; border: 1px solid #afc5ed; color: #2357c6;
+  background: white; font: 600 12px/1 Aptos, sans-serif;
+}
+.hf-grid [role=tooltip] {
+  display: none; position: absolute; z-index: 1; top: 44px; left: 6px; right: 6px;
+  white-space: normal; text-align: left; padding: 14px; background: #10233f; color: white;
+  line-height: 1.45; font-weight: 450; border-radius: 9px;
+}
+.hf-grid button:is(:hover, :focus) + [role=tooltip] { display: block }
+@media (max-width: 650px) {
+  .stMainBlockContainer { padding: 3.9rem 14px 2rem }
+  .hf-banner { padding: 11px 14px }
+  .hf-banner b { font-size: 1.06rem }
+  .hf-icon { font-size: 18px; margin-right: 7px }
+  .hf-banner > span { font-size: .7rem; padding: 3px 7px }
+  .st-key-controls { padding: 10px 13px 13px }
+  .st-key-controls [data-testid="stHorizontalBlock"] { gap: .55rem }
+  .hf-budget { padding: 18px }
+  .hf-cash { padding: 10px }
+  .hf-cash b { font-size: 1.04rem }
+  .hf-grid td, .hf-grid th { padding: 10px 8px }
+}

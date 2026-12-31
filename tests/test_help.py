@@ -98,3 +98,22 @@ def test_help_hover_keyboard_and_coverage(browser, tmp_path):
         assert page.locator("button.help").evaluate_all(
             "buttons => buttons.every(b => topics[b.dataset.help]?.[0])"
         )
+
+
+def test_offline_page_never_presents_an_empty_month_menu(browser, tmp_path):
+    html = export(tmp_path).as_uri()
+    page = browser.new_page(java_script_enabled=False)
+    page.goto(html)
+    assert page.locator("#startup").is_visible()
+    assert not page.locator("#month").is_visible()
+    assert not page.locator("#steps").is_visible()
+    page.close()
+    page = browser.new_page()
+    page.goto(html)
+    assert not page.locator("#startup").is_visible()
+    assert page.locator("#steps option").count() == 8
+    for step in range(8):
+        page.locator("#nav button").nth(step).click()
+        assert page.locator("#month").is_disabled()
+        assert not page.locator("#month").is_visible()
+        assert page.locator("#screen").inner_text().strip()

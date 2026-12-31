@@ -3,6 +3,11 @@
 <title>Hedge Fund Simulation · Retail investor</title>
 <style>/*STYLE*/</style></head>
 <body>
+<section id="startup" class="wrap card" role="status">
+<h2>Hedge Fund Simulation</h2>
+<p>If the offline controls don’t load, open the <a href="https://hedge-fund-simulation-sa.streamlit.app/" target="_blank" rel="noopener">Streamlit simulation</a> and choose Existing shares to enter quantities.</p>
+</section>
+<div id="report" hidden>
 <header><div class="wrap head">
 <div class="brand"><svg width="35" height="35" viewBox="0 0 34 32" fill="none" stroke="var(--momentum)" stroke-width="2.6"><path d="M4 28V18M12 28V11M20 28V17M28 28V5M2 12l10-8 8 6 10-9"/></svg><strong>Hedge Fund Simulation</strong><span>Retail investor</span></div>
 <div class="htools"><span class="paper">Paper only</span><button class="outline" id="lesson">Answer key</button></div></div></header>
@@ -17,10 +22,11 @@
     <button id="deposit" type="button" onclick="setOpening(true)">All cash</button>
   </div>
 </div>
-<button class="plain" id="reset" hidden type="button" onclick="resetExample()">Reset inputs ↺</button><div id="basketwrap" class="filter-field"><div id="basketLabel"><label for="basket">Example</label></div><select id="basket"><option value="demo">A–F · Retail account</option><option value="smurfit">Smurfit · 12 months</option><option value="decade">Packaging Corp. · 10 years</option></select></div><div class="filter-field" id="monthwrap"><div id="monthLabel"><label for="month">Holding month</label></div><select id="month"></select></div></div></div>
+<button class="plain" id="reset" hidden type="button" onclick="resetExample()">Reset inputs ↺</button><div id="basketwrap" class="filter-field"><div id="basketLabel"><label for="basket">Example</label></div><select id="basket"><option value="demo">A–F · Retail account</option><option value="smurfit">Smurfit · 12 months</option><option value="decade">Packaging Corp. · 10 years</option></select></div><div class="filter-field" id="monthwrap" hidden><div id="monthLabel"><label for="month">Holding month</label></div><select id="month" disabled></select></div></div></div>
 <div id="screen"></div>
 <div class="bottom"><button class="plain" id="prev">← Back</button><button class="action" id="next"></button></div>
 <footer><span>Research by Steven Amet</span><span>Personal paper account in USD &nbsp; · &nbsp; No orders sent &nbsp; · &nbsp; No investment advice</span><button class="plain" id="method">Data &amp; method</button></footer>
 </main>
 <dialog id="dialog"><div class="modalhead"><span class="kicker" id="modalname"></span><button aria-label="Close" onclick="document.getElementById('dialog').close()">×</button></div><div id="modalbody"></div></dialog>
+</div>
 <script id="data" type="application/json">/*DATA*/</script><script>/*JS*/</script></body></html>

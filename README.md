@@ -12,7 +12,9 @@ Manage a personal paper portfolio using momentum, value and quality. Rank six fi
 
 ### Choose a starting point
 
-In **01 Mandate**, switch between **Existing shares** and **All cash**. Both start with $10,000. The switch preserves any changes you made to scores or the position limit. The answer key shows the default scores and limit for the starting point you selected.
+Open **01 · Mandate** and choose **Existing shares**. Enter whole shares for any of the six fictional stocks. Press Enter or tap outside a field to update the cash balance. For example, changing A from 20 to 10 shares frees up $1,000 and leaves $3,000 cash. Holdings above $10,000 pause the simulation until you reduce the quantities. **All cash** starts with a $10,000 deposit. Switch back to restore your edited holdings.
+
+Choose any of the eight steps from **Step** or use **Next**. The public simulation covers one fictional month and requires no date selection. **Holding month** is only available in a historical study with saved monthly results. The **Answer key** shows the original scores, quantities and limit for the selected starting point.
 
 | Default one-month example | Existing shares | All cash |
 | --- | ---: | ---: |
@@ -27,11 +29,11 @@ In **01 Mandate**, switch between **Existing shares** and **All cash**. Both sta
 
 Both paths end up with the same four positions. Starting from cash costs $5 more because more money has to trade. Neither example uses borrowing, margin, short sales or fractional shares. There is no cash interest, dividend income, tax or currency conversion in the A–F month.
 
-Hover over a **?**, tap it or use **Tab** to see how to read a figure. Move the pointer away, tap elsewhere or press **Escape** with the icon focused to close the explanation.
+Use the **?** icons beside fields, metrics and table headings for explanations. On a phone you can swipe across a wide table to see every column.
 
 ### Three experiments to try
 
-- In **Value**, change B’s earnings per share from $5 to $2 and select **Apply**. B’s yield falls to 4% and E takes its place. Reset before trying the next change.
+- In **Value**, change B’s earnings per share from $5 to $2 and press Enter or tap outside the field. B’s yield falls to 4% and E takes its place. Reset before trying the next change.
 - In **Combine**, lower the position limit from 30% to 20%. D’s target falls by $1,000 and cash rises from $2,500 to $3,500 before fees. The cap carries through the walkthrough. The price shock only affects the stress test.
 - In **Orders**, use the default **Existing shares** example and enter −5 pending shares for D. The sale is already covered. In **Review**, change closing cash by one dollar to check that the next simulated calculation pauses.
 
@@ -67,7 +69,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Open the address printed by Streamlit. On a phone, use the numbered menu or **Next**. **Reset inputs** restores the default rankings and limits for the selected starting point. You can also download the self-contained HTML dashboard.
+Open the address printed by Streamlit. **Reset inputs** restores the original holdings, scores and 30% limit for the selected starting point. Edits last for the current Streamlit session. Export edited orders from step 7 or the ledger from step 8. **Download the offline example** opens a separate HTML version with the original presets and its own score controls.
 
 To deploy your own copy on Streamlit Community Cloud, select your repository, the `main` branch and `app.py` as the entry point.
 
@@ -119,13 +121,14 @@ python -m pytest -q
 python -m streamlit run app.py
 ```
 
-The report command creates the local CSV ledgers and `output/research.json`. The app adds the historical examples when this file exists. To return to the A–F exercise alone, launch from a clean checkout. Newly downloaded vendor data can differ from the original [reference snapshot](docs/reference-snapshot.json).
+The report command creates the local CSV ledgers and `output/research.json`. The app offers **Explore historical studies** when both saved studies have holding months. Missing or incomplete files leave the retail form available. To return to the A–F exercise alone, launch from a clean checkout. Newly downloaded vendor data can differ from the original [reference snapshot](docs/reference-snapshot.json).
 
 ## Project map
 
 | Path | Purpose |
 | --- | --- |
 | `Hedge-Fund-Simulation.ipynb` | Standalone worked A–F example with editable assumptions and an optional CSV export. |
+| `app.py`, `src/dashboard.py`, `src/cards.py` | Native Streamlit navigation, editable holdings, factor inputs and portfolio review. |
 | `src/example.py` | Both starting portfolios, with the same whole-share order engine as the historical tests. |
 | `src/engine.py` | Ranks, position limits, pending order checks, whole-share rebalancing, dividends, splits and daily account values. |
 | `src/inputs.py` and `data/` | Source preparation, original filing dates, prices and integrity checks. |
