@@ -87,3 +87,28 @@ def test_incomplete_report_keeps_the_retail_form(tmp_path):
         assert '"initialStudy":"demo"' in html
         assert 'id="monthwrap" hidden' in html
         assert 'id="month" disabled' in html
+
+
+def test_worker_with_pre_retail_imports():
+    """A running worker can have the earlier modules in memory at deploy time."""
+    import subprocess
+    import sys
+
+    # Isolate the simulated older module cache from the other tests.
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+from streamlit.testing.v1 import AppTest
+from src import engine, example, export
+del engine.RETAIL_CAPITAL, example.simulate_month, export.read_studies
+app = AppTest.from_file("app.py").run(timeout=20)
+assert not app.exception and len(app.number_input) == 6
+assert engine.RETAIL_CAPITAL == 10000 and callable(export.read_studies)
+assert example.tutorial()[1]["final"] == 9802.50
+""",
+        ],
+        cwd=ROOT,
+        check=True,
+    )
