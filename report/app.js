@@ -76,9 +76,10 @@ function orderTotals() {
 function orders() {
   const { rs, r, start, buys, sales, fees, cash, credits } = orderTotals()
   const a = rs.find((x) => x.symbol === "D") || rs.find((x) => x.order !== 0) || rs[0]
+  const pendingExample = a.order !== 0 ? a : rs.find((v) => v.order !== 0)
   return `${msg(demo() ? "Next opening trade" : dt(rs[0].signal) + " → " + dt(rs[0].fill), demo() ? "Use the last closing price to calculate whole shares. The opening price is the same in this example." : showPreview ? "Order preview from the November close. No December returns enter the results." : "Quantities use the prior close. The simulation reduces quantities at the open if a price gap threatens the cap or cash reserve.")}
  ${d().preview && !showPreview ? '<div><button class="plain" id="preview" onclick="showPreview=true;ix=d().months.length-1;render()">View the 1 Dec 2026 order preview →</button></div>' : ""}
- <section class="card">${heading("Rebalance worksheet", downloadBtn("download('orders-'+basket+'-'+(tradeRows()[0].month||'example'),tradeRows())"))}
+ <section class="card">${heading("Rebalance worksheet", downloadBtn("download('orders-'+basket+'-'+(tradeRows()[0].month||startingName()),tradeRows())"))}
  ${table(
    [
      "Stock",
@@ -113,7 +114,7 @@ function orders() {
  <div class="formula">${labelled("Cash after fees")}<strong>${money(cash)}</strong>At least 10% of opening equity remains in cash.</div>
  <p class="note">Later dividends appear in the month-end review. No orders leave this simulation.</p></section>
  <section class="card">${heading("Check open orders")}
- <p>Enter pending buys as positive shares and sales as negative shares. ${demo() ? "Try −50 for D to see how a duplicate is avoided." : "This check leaves the historical replay unchanged."}</p>
+ <p>Enter pending buys as positive shares and sales as negative shares. ${demo() ? pendingExample ? `Try ${sign(pendingExample.order) + pendingExample.order} for ${pendingExample.symbol} to see how a duplicate is avoided.` : "There are no new trades to cover." : "This check leaves the historical replay unchanged."}</p>
  ${table(
    ["Stock", "Needed", "Pending", "Remaining"],
    rs.map((v, i) => [
@@ -148,15 +149,26 @@ function netChecks() {
     ? msg("Pause", "A pending order conflicts with the plan. Check the statement.", "caution")
     : msg("Check passed", pending ? "Only the remaining quantity is needed." : "No pending orders entered.")
 }
+function nextReview(r, stock) {
+  const dollars = r.equity * Math.min(cap, 0.30)
+  const price = stock.end_close
+  const shares = Math.floor(dollars / price)
+  const delta = shares - stock.end_qty
+  const result = delta === 0
+    ? `Hold ${shares} shares · No trade`
+    : `${deltaName(delta)} ${Math.abs(delta) === 1 ? "share" : "shares"} in the next simulation`
+  return `<section class="card">${heading("What happens next?")}
+ <p>Suppose D qualifies for value and quality next month. Its two votes give it a ${pc(Math.min(cap, 0.30), 0)} target worth ${money(dollars)}. Each share now costs ${money(price)}.</p>
+ <div class="formula">${shares} target shares − ${stock.end_qty} held<strong>${result}</strong>${shares + 1} shares would cost ${money((shares + 1) * price)}, which exceeds the target by ${money((shares + 1) * price - dollars)}.</div>
+ <p class="note">The model rounds down to whole shares. Any unspent amount stays in the account. Check pending orders before applying a change.</p></section>`
+}
 function review() {
   const rs = list(),
     r = row(),
     best = [...rs].sort((a, b) => b.pnl - a.pnl),
     D = rs.find((x) => x.symbol === "D")
   const explain = demo()
-    ? `<section class="card">${heading("What happens next?")}
- <p>Assume D now qualifies for value and quality only. Those two votes give it a ${pc(Math.min(cap, 0.3), 0)} target. Divide ${money(r.equity * Math.min(cap, 0.3))} by its new price of $184.</p>
- <div class="formula">${Math.floor((r.equity * cap) / 184)} target shares − ${D.end_qty} held<strong>${deltaName(Math.floor((r.equity * cap) / 184) - D.end_qty)} shares in the next simulation</strong>Check pending orders before applying the difference.</div></section>`
+    ? nextReview(r, D)
     : `<section class="card">${heading("All months by stock", downloadBtn("download('contributions-'+basket,d().attribution)"))}
  ${table(
    ["Stock", "Months selected", "Price change", "Dividends", "Fees", "Net contribution"],
@@ -234,21 +246,25 @@ function modal(title, html) {
   })
 }
 $("lesson").onclick = () => {
-  const x = source.lesson,
-    a = source.answer
+  const x = initialStocks(),
+    a = fromCash ? source.cashAnswer : source.answer,
+    buys = sum(x, (v) => Math.max(v.order, 0) * v.close),
+    sales = sum(x, (v) => Math.max(-v.order, 0) * v.close),
+    cash = capital - sum(x, (v) => v.held * v.close),
+    held = x.find((v) => v.symbol === "D").shares
   modal(
-    "Quant Science · Worked example",
-    `<h2>The eight-step answer key</h2>
- <p>These are the original hypothetical inputs supplied in the screenshots. Your changes stay in the worksheet.</p>
+    "Retail investor · " + (fromCash ? "All cash" : "Existing shares"),
+    `<h2>The ${usd(capital)} answer key</h2>
+ <p>This uses the starting point you chose with the default rankings and 30% limit. Opening the answer key leaves your edits in place.</p>
  <h3>01–04 &nbsp; Divide the account and rank six stocks</h3>
- <p>Split $90,000 across three rules and keep $10,000 in reserve. Momentum picks A and D, value picks B and D, and quality picks C and D.</p>
+ <p>Split $9,000 across three rules and keep $1,000 in reserve. Each pick gets $1,500. Momentum picks A and D, value picks B and D, and quality picks C and D.</p>
  ${table(
    ["Stock", "Momentum", "Yield", "Profit / assets", "Votes", "Target"],
    x.map((v) => [v.symbol, pc(v.momentum, 0), pc(v.value, 0), pc(v.quality, 0), v.votes, pc(v.target, 0)]),
    "compact",
    (i) => i === 3,
  )}
- <h3>05–06 &nbsp; Limit overlap and test the downside</h3><p>D earns 45% before the limit and 30% after. That leaves 25% cash. A 20% fall in D now costs $6,000 instead of $9,000. Lowering the limit to 20% leaves 35% cash.</p>
+ <h3>05–06 &nbsp; Limit overlap and test the downside</h3><p>D gets three votes worth $4,500. The 30% limit caps it at $3,000, leaving a $2,500 cash target. In a separate stress test, a 20% fall in D costs $600 after the cap, down from $900. A 20% cap leaves $3,500 in cash before costs.</p>
  <h3>07 &nbsp; Simulate whole-share orders</h3>
  ${table(
    ["Stock", "Held", ["Target", "Target shares"], "Change", "Fee", "Price P&L"],
@@ -256,18 +272,18 @@ $("lesson").onclick = () => {
    "compact",
    (i) => i === 3,
  )}
- <p>$20,000 starting cash plus $15,000 sales less $10,000 purchases and ${usd(a.fees)} fees leaves ${usd(a.cash)}.</p>
+ <p>${usd(cash)} starting cash + ${usd(sales)} sales − ${usd(buys)} purchases − ${money(a.fees)} fees = ${money(a.cash)} left in cash.</p>
  <h3>08 &nbsp; Review the month</h3>
- <p>The other holdings gained $450 while D lost $2,400. Fees bring the total loss to $1,975. Two votes at the next review still give D a 30% target. At $184 per share the new target is 159 shares, a change of +${a.next_D}.</p>
- ${msg("Closing equity", usd(a.final) + " from $100,000, with no dividends or interest.")}
- <div class="bottom"><button class="action" onclick="$('dialog').close();$('basket').value='demo';$('basket').dispatchEvent(new Event('change'));go(0)">Restart the example →</button></div>`,
+ <p>A, B and C gained $45 together. D lost $240. After fees the account lost ${money(capital - a.final)}. Two votes next month give D a ${money(a.final * 0.30)} target. At $184 per share, that buys ${held + a.next_D} whole shares. You already hold ${held}, so no trade is needed.</p>
+ ${msg("Closing equity", money(a.final) + " from " + usd(capital) + ", with no dividends or interest.")}
+ <div class="bottom"><button class="action" onclick="$('dialog').close();$('basket').value=basket='demo';ix=0;cap=0.3;inputs=edits();go(0)">Restart the example →</button></div>`,
   )
 }
 $("method").onclick = () =>
   modal(
     "Data & method",
     `<h2>How to read this simulation</h2>
- <p>A personal paper portfolio based on the eight screenshots supplied from Matt Dancho / Quant Science. The A–F example uses hypothetical prices. A, B, C and D move +4%, −2%, +1% and −8% in the worked month. E and F are assumed flat for the benchmark and edits. The worksheet resets on reload.</p>
+ <p>This retail adaptation of Matt Dancho’s eight-step example for Quant Science uses a $10,000 personal account. Start with $8,000 in shares and $2,000 cash or with a $10,000 cash deposit. There is no leverage, short selling or outside capital. The A–F example uses hypothetical prices. A, B, C and D move +4%, −2%, +1% and −8% in the worked month. E and F are assumed flat for the benchmark and edits. The worksheet resets on reload.</p>
  <h3>Optional historical examples</h3>
  <p>Apple, Microsoft, Coca-Cola, Johnson &amp; Johnson and Home Depot are common to both examples. <a target="_blank" rel="noopener" href="https://www.smurfitwestrock.com/newsroom/press-releases/2024/smurfit-westrock-makes-its-debut-in-new-york-and-london">Smurfit Westrock</a> began NYSE trading in July 2024. The first SW signal waits for four complete post-combination quarters. Packaging Corp. of America replaces it for the separate 2016–25 test.</p>
  <p>Month-end decisions use adjusted closing prices from <a target="_blank" rel="noopener" href="https://finance.yahoo.com/">Yahoo Finance</a> for momentum. Earnings and gross profit use the latest four quarters from original <a target="_blank" rel="noopener" href="https://www.sec.gov/search-filings/edgar-application-programming-interfaces">SEC filings</a> dated strictly before the signal. Fourth-quarter figures may be derived by subtracting nine months from the full year, which approximates EPS. Ties are settled by ticker.</p>

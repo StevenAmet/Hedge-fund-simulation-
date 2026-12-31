@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 from .engine import STUDIES, Dataset, Mandate, replay, stats
-from .example import tutorial
+from .example import lesson_data
 from .inputs import ISSUERS, OUT, ROOT, load
 
 PERIODS = [
@@ -142,11 +142,10 @@ def build(dest=ROOT / "output", config=Mandate()):
         (dest / k).mkdir(exist_ok=True, parents=True)
         for name, f in frames.items():
             f.to_csv(dest / k / (name + ".csv"), index=False, float_format="%.12g")
-    example, result = tutorial()
-    payload["lesson"] = records(example.rename_axis("symbol").reset_index())
-    payload["answer"] = result
-    example.to_csv(dest / "slide_example.csv", index_label="symbol")
-    print("Slide totals", result)
+    payload.update(lesson_data())
+    pd.DataFrame(payload["lesson"]).to_csv(dest / "slide_example.csv", index=False)
+    pd.DataFrame(payload["cashLesson"]).to_csv(dest / "cash_example.csv", index=False)
+    print("Retail account totals", payload["answer"], payload["cashAnswer"])
     (dest / "research.json").write_text(
         json.dumps(payload, allow_nan=False, separators=(",", ":"), default=float)
     )

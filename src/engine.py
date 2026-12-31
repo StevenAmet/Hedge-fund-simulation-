@@ -7,13 +7,14 @@ import pandas as pd
 
 from .inputs import DECADE, MAIN, OUT, load
 
+RETAIL_CAPITAL = 10_000
 FACTORS = ("momentum", "value", "quality")
 STUDIES = {"smurfit": (MAIN, "2025-12", "2026-11"), "decade": (DECADE, "2016-01", "2025-12")}
 
 
 @dataclass(frozen=True)
 class Mandate:
-    capital: int = 100000
+    capital: int = RETAIL_CAPITAL
     cap: float = 0.30
     fee_bps: int = 10
 

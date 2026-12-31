@@ -1,12 +1,12 @@
-"""An independent check of the user's eight slides, with hypothetical A–F inputs."""
+"""A personal $10,000 paper account with two starting portfolios and six fictional stocks."""
 
 import numpy as np
 import pandas as pd
 
-from .engine import ranks, trade_plan
+from .engine import RETAIL_CAPITAL, ranks, trade_plan
 
 
-def tutorial(cap=0.30):
+def tutorial(cap=0.30, *, start_in_cash=False):
     frame = pd.DataFrame(
         dict(
             p12=[80, 50, 100, 150, 75, 40],
@@ -19,22 +19,43 @@ def tutorial(cap=0.30):
         index=list("ABCDEF"),
     )
     x = ranks(frame, cap)
-    h = np.array([200, 200, 100, 200, 0, 0])
+    h = np.zeros(6, dtype=int) if start_in_cash else np.array([20, 20, 10, 20, 0, 0])
+    opening_cash = RETAIL_CAPITAL - int(h @ x.close.values)
     plan = trade_plan(
-        10000000, x.target.values, x.close.values, h, x.close.values * 100, 2000000, 10, cap
+        RETAIL_CAPITAL * 100,
+        x.target.values,
+        x.close.values,
+        h,
+        x.close.values * 100,
+        opening_cash * 100,
+        10,
+        cap,
     )
     x["held"] = h
     x["shares"] = plan["target"]
     x["order"] = plan["delta"]
     x["fee"] = plan["fee"] / 100
     x["pnl"] = x.shares * x.close * np.array([0.04, -0.02, 0.01, -0.08, 0, 0])
-    final = 100000 + x.pnl.sum() - x.fee.sum()
+    final = round(float(RETAIL_CAPITAL + x.pnl.sum() - x.fee.sum()), 2)
     return x, dict(
         cash=plan["cash"] / 100,
         fees=x.fee.sum(),
         final=final,
         next_D=int(np.floor(final * min(0.30, cap) / 184)) - int(x.shares.loc["D"]),
     )
+
+
+def lesson_data():
+    """Always render both answer keys from the same model, even with cached study data."""
+    ledger, answer = tutorial()
+    first, first_answer = tutorial(start_in_cash=True)
+    return {
+        "capital": RETAIL_CAPITAL,
+        "lesson": ledger.rename_axis("symbol").reset_index().to_dict("records"),
+        "answer": answer,
+        "cashLesson": first.rename_axis("symbol").reset_index().to_dict("records"),
+        "cashAnswer": first_answer,
+    }
 
 
 if __name__ == "__main__":
@@ -59,6 +80,6 @@ if __name__ == "__main__":
     )
     print(f"Cash after orders ${summary['cash']:,.2f} | Fees ${summary['fees']:,.2f}")
     print(
-        f"Ending balance ${summary['final']:,.2f} | Change from $100,000 ${summary['final'] - 100_000:+,.2f}"
+        f"Ending balance ${summary['final']:,.2f} | Change from ${RETAIL_CAPITAL:,} ${summary['final'] - RETAIL_CAPITAL:+,.2f}"
     )
     print(f"Next hypothetical adjustment for D {summary['next_D']:+d} shares")

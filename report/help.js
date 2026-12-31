@@ -45,10 +45,11 @@ const dividends =
   "Cash distributions credited to the shares held before the ex-dividend date. The A–F example assumes no dividends."
 const compared =
   "The comparison account targets 15% in each of the six stocks and 10% in cash. It uses the same trading costs and whole-share rules."
+const accountStart = () => demo() ? capital : d().summary[0].begin
 const topics = {
   // Navigation and mandate
-  "Set the investment mandate": [
-    "The mandate sets the rules for the paper account. Compare the three strategies with an equal-weight portfolio after fees.",
+  "Investment mandate": [
+    "Your mandate is the set of rules for this personal account. Compare the three strategies with an equal-weight portfolio after fees.",
     "Use the numbered steps to follow one decision from ranking to the closing balance. No real trades are sent.",
   ],
   "Rank price momentum": [
@@ -94,9 +95,13 @@ const topics = {
     "Every month, three rules rank the same six stocks. Each rule splits 30% of the account between two winners.",
     "If a stock wins twice, it gets two votes worth 30% before the position limit.",
   ],
+  "Starting point": [
+    "Choose Existing shares for $8,000 invested and $2,000 in cash. Choose All cash to begin with a $10,000 deposit. The benchmark starts the same way.",
+    "Switching changes the shares you need to trade and the fees. Your scoring inputs and position limit stay the same.",
+  ],
   "Starting paper account": [
-    "The simulated fund begins with $100,000. It buys shares with available cash and never borrows or sells short.",
-    "Each strategy gets $30,000. Two selections per strategy means $15,000 per pick before limits.",
+    () => `You start with ${usd(accountStart())} in this paper portfolio. You can only invest available money. The account never borrows or sells short.`,
+    () => `Each strategy gets ${usd(accountStart() * 0.3)} at the start. Two selections per strategy means ${usd(accountStart() * 0.15)} per pick before limits.`,
   ],
   "Cash reserve": [
     "The model keeps at least 10% of account value in cash after fees at each rebalance. Unused allocations also stay in cash.",
@@ -104,7 +109,7 @@ const topics = {
   ],
   "Starting holdings": [
     "These are the shares owned before rebalancing. Multiply shares by the last closing price to value each position.",
-    "The six positions total $80,000. Adding $20,000 in cash gives the $100,000 starting account.",
+    () => fromCash ? "Your entire $10,000 deposit is available for the first purchases and fees." : "Four holdings are worth $8,000. Adding $2,000 in cash gives the $10,000 starting account.",
   ],
   "The six-stock universe": [
     "The universe is the list of eligible stocks. A stock can be eligible without winning a place in the portfolio.",
@@ -366,12 +371,12 @@ const topics = {
   ],
   Order: [
     "The change in shares. Buy adds to the position, sell reduces it and hold means no trade.",
-    "For example, moving from 200 to 150 shares requires selling 50.",
+    "For example, moving from 20 to 15 shares requires selling 5.",
   ],
   "Trade size": [
     "The absolute number of shares bought or sold multiplied by the opening price. Both buys and sales are shown as positive dollar amounts here.",
   ],
-  Fee: [feeMeaning, "For example, selling 50 shares at $200 trades $10,000. At 0.10% that costs $10."],
+  Fee: [feeMeaning, "For example, selling 5 shares at $200 trades $1,000. At 0.10% that costs $1."],
   "Last close": [
     "The last available closing price used to size the planned position. The following opening price can differ.",
   ],
@@ -410,7 +415,7 @@ const topics = {
   ],
   "Check open orders": [
     "This check subtracts compatible pending orders from the required trade to avoid counting the same shares twice. It leaves the simulated results unchanged.",
-    "If a sale of 50 is needed and 20 are already pending, enter −20. Only 30 remain to sell.",
+    "If a sale of 5 is needed and 2 are already pending, enter −2. Only 3 remain to sell.",
   ],
   Needed: [
     "The full change required before checking pending orders. Positive numbers mean buy, negative numbers mean sell, and zero means hold.",
@@ -422,7 +427,7 @@ const topics = {
     "Needed minus compatible pending shares. Covered means the entire trade is pending. Check means the quantity is invalid, too large or in the wrong direction.",
   ],
   "Target shares": [
-    "Total whole shares intended after rebalancing in the original worked example. Compare this with the held column to find the required change.",
+    "Total whole shares intended after rebalancing in the selected starting example. Compare this with the held column to find the required change.",
   ],
   Change: ["Target shares less shares already held. A sale reduces the holding and a purchase increases it."],
 
@@ -581,7 +586,7 @@ function setupHelp() {
     const key = button.dataset.help
     const [meaning, detail] = topics[key]
     title.textContent = key
-    body.textContent = meaning
+    body.textContent = typeof meaning === "function" ? meaning() : meaning
     example.textContent = typeof detail === "function" ? detail(button.dataset.symbol) : detail || ""
     active = button
     pinned = pin
@@ -649,5 +654,6 @@ function setupHelp() {
   return close
 }
 const closeHelp = setupHelp()
+$("startingLabel").insertAdjacentHTML("beforeend", help("Starting point"))
 $("basketLabel").insertAdjacentHTML("beforeend", help("Example"))
 $("monthLabel").insertAdjacentHTML("beforeend", help("Holding month"))

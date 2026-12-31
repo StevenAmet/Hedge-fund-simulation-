@@ -36,11 +36,23 @@ def test_eight_steps():
     ]
     assert x.votes.tolist() == [1, 1, 1, 3, 0, 0]
     assert x.target.tolist() == [0.15, 0.15, 0.15, 0.30, 0, 0]
-    assert x.order.tolist() == [-50, 100, 50, -50, 0, 0]
-    assert x.pnl.tolist() == [600, -300, 150, -2400, 0, 0]
-    assert y == dict(fees=25, cash=24975, final=98025, next_D=9)
-    assert x.loc["D", "raw"] * 100000 * 0.2 == pytest.approx(9000)
-    assert x.loc["D", "target"] * 100000 * 0.2 == 6000
+    assert x.held.tolist() == [20, 20, 10, 20, 0, 0]
+    assert x.order.tolist() == [-5, 10, 5, -5, 0, 0]
+    assert x.pnl.tolist() == [60, -30, 15, -240, 0, 0]
+    assert y == dict(fees=2.50, cash=2497.50, final=9802.50, next_D=0)
+    assert x.loc["D", "raw"] * 10_000 * 0.2 == pytest.approx(900)
+    assert x.loc["D", "target"] * 10_000 * 0.2 == 600
+    assert 15 * 184 <= y["final"] * 0.30 < 16 * 184
+
+
+def test_retail_deposit():
+    rebalance, existing = tutorial()
+    first, cash = tutorial(start_in_cash=True)
+    assert first.held.sum() == 0
+    assert first.order.tolist() == [15, 30, 15, 15, 0, 0]
+    assert first.shares.equals(rebalance.shares)
+    assert cash == dict(fees=7.50, cash=2492.50, final=9797.50, next_D=0)
+    assert existing["final"] - cash["final"] == cash["fees"] - existing["fees"]
 
 
 def test_alternate_inputs_and_tie_break():
@@ -57,25 +69,25 @@ def test_alternate_inputs_and_tie_break():
 
 def test_open_orders_and_mismatch():
     x, _ = tutorial()
-    args = (100000, x.target, x.close, x.held)
-    _, delta = delta_orders(*args, [0, 0, 0, -50, 0, 0])
+    args = (10_000, x.target, x.close, x.held)
+    _, delta = delta_orders(*args, [0, 0, 0, -5, 0, 0])
     assert delta[3] == 0
-    assert delta_orders(*args, [0, 0, 0, -30, 0, 0])[1][3] == -20
-    for qty in (-51, 5, 1.3):
+    assert delta_orders(*args, [0, 0, 0, -3, 0, 0])[1][3] == -2
+    for qty in (-6, 5, 1.3):
         with pytest.raises(ValueError):
             delta_orders(*args, [0, 0, 0, qty, 0, 0])
-    expected = {"cash": 24975, **x.shares.to_dict()}
+    expected = {"cash": 2497.50, **x.shares.to_dict()}
     assert reconcile(expected, dict(expected))
-    assert not reconcile(expected, {**expected, "D": 149})
-    assert not reconcile(expected, {**expected, "cash": 24975.01})
-    assert not reconcile(expected, {"cash": 24975})
+    assert not reconcile(expected, {**expected, "D": 14})
+    assert not reconcile(expected, {**expected, "cash": 2497.51})
+    assert not reconcile(expected, {"cash": 2497.50})
 
 
 def test_price_gaps():
     # Initial plan spends exactly 90%. Opening prices jump 30%.
-    plan = trade_plan(10000000, [0.15] * 6, [100] * 6, [0] * 6, [13000] * 6, 10000000, 10, 0.3)
+    plan = trade_plan(1_000_000, [0.15] * 6, [100] * 6, [0] * 6, [13000] * 6, 1_000_000, 10, 0.3)
     assert (plan["target"] <= plan["requested"]).all()
-    assert plan["target"].sum() < 900
+    assert plan["target"].sum() < 90
     assert 10 * plan["cash"] >= plan["open_nav"]
     assert (plan["target"] >= 0).all()
 
@@ -138,6 +150,7 @@ def test_accounting(cohort, request):
     assert a.groupby("month").votes.sum().eq(6).all()
     assert (a.groupby("month").target.sum() <= 0.9000001).all()
     stats = tables["performance"].set_index("portfolio")
+    assert stats.begin.eq(10_000).all()
     assert stats.loc["Double cost", "fees"] > stats.loc["Fund", "fees"]
     assert stats.loc["Equal double", "fees"] > stats.loc["Equal weight", "fees"]
     assert report["months"][-1]["equity"] == stats.loc["Fund", "equity"]
@@ -146,12 +159,12 @@ def test_accounting(cohort, request):
 @needs_inputs
 def test_smurfit_and_preview(main):
     d, t = main
-    assert t["performance"].equity.iloc[:2].tolist() == [128105.97, 120737.99]
-    assert t["fund_monthly"].fees.sum() == pytest.approx(497.38)
+    assert t["performance"].equity.iloc[:2].tolist() == [12737.67, 11862.78]
+    assert t["fund_monthly"].fees.sum() == pytest.approx(47.86)
     assert not t["signals"].query("symbol=='SW'").votes.any()
     assert t["daily"].date.max() == "2026-11-30"
     assert t["december_preview"].fill.unique().tolist() == ["2026-12-01"]
-    assert t["december_preview"].order.tolist() == [0, 0, 3, 0, 2, -5]
+    assert t["december_preview"].order.tolist() == [0, 0, 0, 0, 1, -1]
     assert "SW" in d["symbols"] and "PKG" not in d["symbols"]
 
 
@@ -160,7 +173,7 @@ def test_decade_phases_and_split(long_run):
     d, t = long_run
     assert "PKG" in d["symbols"] and "SW" not in d["symbols"]
     assert t["periods"].months.tolist() == [72, 72, 24, 24, 24, 24]
-    assert t["performance"].equity.iloc[:2].tolist() == [417543.07, 452362.59]
+    assert t["performance"].equity.iloc[:2].tolist() == [40596.01, 43541.58]
     aug = t["fund_orders"].query("symbol=='AAPL' and month=='2020-08'").iloc[0]
     assert aug.end_qty == 4 * (aug.start_qty + aug.order)
     _, q = load()
@@ -175,8 +188,11 @@ def test_notebook_standalone(tmp_path, monkeypatch):
     code = "\n".join("".join(c["source"]) for c in cells if c["cell_type"] == "code")
     ns = {}
     exec(code, ns)
-    assert ns["final"] == 98025
-    assert ns["comparison"][1]["Fees"] == 50
+    assert ns["final"] == 9802.50
+    assert ns["comparison"][1]["Fees"] == 5
+    assert ns["comparison"][2]["End value"] == 9925.98
+    exec(code.replace("start_in_cash = False", "start_in_cash = True"), ns)
+    assert ns["final"] == 9797.50 and ns["difference"] == 0
     exec(
         code.replace("stock_limit = 0.30", "stock_limit = 0.20").replace(
             "save_csv = False", "save_csv = True"

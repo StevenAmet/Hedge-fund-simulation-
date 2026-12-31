@@ -1,6 +1,12 @@
 # Data and methods
 
-The repository includes the A–F demonstration and research code. The optional market studies use locally generated files in `data/` and `output/`. The dates and values below refer to the original research run.
+## The $10,000 retail account
+
+The personal portfolio starts with $10,000. In **Existing shares** it holds 20 A, 20 B, 10 C and 20 D with $2,000 cash. In **All cash** it holds no shares. The comparison account always starts with the same holdings and cash. The exercise keeps prices, accounting inputs and return assumptions fixed as the opening portfolio changes.
+
+Rebalancing the existing holdings trades $2,500. Building the same portfolio from a deposit trades $7,500. At 0.10%, the difference in cost is $5. Whole shares also affect the next rebalance. A $2,940.75 target at $184 buys only 15 shares, leaving $180.75 of the target unspent.
+
+The optional market studies start the fund and benchmark entirely in cash and rerun every trade at the $10,000 account size. Their ledgers use locally generated files in `data/` and `output/`. Regenerate saved studies with `python -m src.reports` when you change the starting balance. The numbers in the README use the reference snapshot.
 
 ## The company history matters
 
@@ -33,7 +39,7 @@ Earnings yield divides the sum of four diluted quarterly EPS amounts by the actu
 5. Apply 10 basis points on the absolute value of each order, rounded to the cent. Use integer cents in the ledger. Repeat both accounts at 20 basis points. The 20% position-limit test and the before-cap test use the base fee.
 6. Apply stock splits on their effective dates. Credit dividends to prior holders on ex-dates as a simplifying assumption. Revalue at every session close. The limit is a target at rebalance. Prices and costs can cause weights to drift between decisions.
 
-Historical runs include no leverage, shorts, borrowing cost, interest on cash, taxes, foreign-exchange effects, additional spread or price impact. The A–F worksheet uses its own starting holdings, while each historical account starts with 100% cash.
+Historical runs include no leverage, shorts, borrowing cost, interest on cash, taxes, foreign-exchange effects, additional spread or price impact. The A–F worksheet lets you compare the same holdings built from two different starting points.
 
 ## How to audit a month
 

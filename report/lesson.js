@@ -1,11 +1,24 @@
 // An editable, one-month portfolio. The only assumed returns are 0% on E and F.
 const demo = () => basket === "demo"
-const edits = () => source.lesson.map((x) => ({ ...x, gp: x.gp * 1e6, assets: x.assets * 1e6 }))
+const capital = source.capital
+let fromCash = false
+const startingName = () => fromCash ? "all-cash" : "existing-shares"
+const initialStocks = () => fromCash ? source.cashLesson : source.lesson
+const edits = () => initialStocks().map((x) => ({ ...x, gp: x.gp * 1e6, assets: x.assets * 1e6 }))
+
+// Changing how the account starts preserves the edited scores and position limit.
+function setOpening(allCash) {
+  fromCash = allCash
+  const opening = initialStocks()
+  inputs.forEach((v, i) => (v.held = opening[i].held))
+  render()
+}
 let inputs = edits()
 inputs.forEach((v) => (names[v.symbol] = "Stock " + v.symbol))
 const moneyCents = (x) => Math.round(x * 100)
 const deltaName = (q) => (q === 0 ? "Hold" : (q > 0 ? "Buy " : "Sell ") + Math.abs(q))
 function lessonSimulation() {
+  const openingCash = capital - sum(inputs, s => s.held * s.close)
   const ranked = inputs.map((x) => ({
     ...x,
     momentum: x.p1 / x.p12 - 1,
@@ -26,7 +39,7 @@ function lessonSimulation() {
   function run(limit, bps, equal = false) {
     const rs = ranked.map((s, i) => {
       const weight = equal ? 0.15 : Math.min(s.raw, limit)
-      const requested = Math.floor((100000 * weight) / s.close + 1e-8)
+      const requested = Math.floor((capital * weight) / s.close + 1e-8)
       return {
         ...s,
         open: s.close,
@@ -48,9 +61,9 @@ function lessonSimulation() {
         v.fee = Math.round((Math.abs(v.notional) * bps) / 100) / 100
       }
       fee = moneyCents(sum(rs, (x) => x.fee)) / 100
-      cash = moneyCents(20000 - sum(rs, (x) => x.notional) - fee) / 100
-      if (cash >= (100000 - fee) * 0.1) break
-      const over = (x) => x.end_qty * x.open - x.weight * (100000 - fee)
+      cash = moneyCents(openingCash - sum(rs, (x) => x.notional) - fee) / 100
+      if (cash >= (capital - fee) * 0.1) break
+      const over = (x) => x.end_qty * x.open - x.weight * (capital - fee)
       const cut = rs.filter((x) => x.end_qty > 0).sort((a, b) => over(b) - over(a))[0]
       cut.end_qty--
     }
@@ -59,25 +72,25 @@ function lessonSimulation() {
       v.end_value = moneyCents(v.end_qty * v.end_close) / 100
       v.price_pnl = moneyCents(v.end_value - v.start_value - v.notional) / 100
       v.pnl = moneyCents(v.price_pnl - v.fee) / 100
-      v.post_weight = (v.shares * v.open) / (100000 - fee)
+      v.post_weight = (v.shares * v.open) / (capital - fee)
     }
     const market = sum(rs, (v) => v.price_pnl),
-      equity = moneyCents(100000 + market - fee) / 100
+      equity = moneyCents(capital + market - fee) / 100
     const summary = {
-      start: 100000,
-      start_cash: 20000,
+      start: capital,
+      start_cash: openingCash,
       cash,
       opening_cash: cash,
-      post_cash: cash / (100000 - fee),
+      post_cash: cash / (capital - fee),
       fees: fee,
       market,
       dividends: 0,
       buys: sum(rs, (v) => Math.max(0, v.notional)),
       sales: sum(rs, (v) => Math.max(0, -v.notional)),
       equity,
-      pnl: equity - 100000,
-      ret: equity / 100000 - 1,
-      turnover: sum(rs, (v) => Math.abs(v.notional)) / 100000,
+      pnl: moneyCents(equity - capital) / 100,
+      ret: equity / capital - 1,
+      turnover: sum(rs, (v) => Math.abs(v.notional)) / capital,
     }
     return { rs, summary }
   }
@@ -100,7 +113,7 @@ function resetExample() {
 }
 function editNumber(field, v, value) {
   const x = Number(value)
-  if (!Number.isFinite(x) || value.trim() === "" || Math.abs(x) > 100000 || (field === "p1" && x <= 0)) {
+  if (!Number.isFinite(x) || value.trim() === "" || Math.abs(x) > 1e5 || (field === "p1" && x <= 0)) {
     $("editWarn").textContent = "Enter a valid figure within the limit. Prices must be positive."
     return
   }
@@ -126,21 +139,24 @@ function startExample() {
     "Which companies earned the most gross profit per dollar of assets?",
   ]
   return `<div class="cols"><section class="card overview">${heading("One account, three strategies", tag("Monthly rebalance"))}
- <p>Start with six hypothetical stocks. The goal is to beat an equal-weight portfolio after trading costs. Hover over or tap a <b>?</b> for help. Select a strategy to see its two picks.</p>
+ <p>Manage your own paper account using six fictional stocks. Can these rules beat an equal split after fees? Select a strategy to see its picks or tap a <b>?</b> for help.</p>
  ${rules.map((r, i) => `<div class="rulebtn"><span class="icon"><svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${glyphs[i]}</svg></span><span><button class="rule-link" onclick="go(${i + 1})">${steps[i + 1]}</button>${help(steps[i + 1])}<small>${r}</small></span><span aria-hidden="true" class="terr">→</span></div>`).join("")}</section>
  <section class="card dark"><div class="eyebrow">${labelled("Starting paper account · USD", "Starting paper account")}</div>
- <div class="hero-value">$100,000</div><p>Each strategy has $30,000 to split between two picks. Keep at least $10,000 in reserve at the first rebalance.</p>
- ${budget("$30,000", "$10,000")}</section></div>
- <section class="card">${heading("Starting holdings", tag("$20,000 in cash before trades"))}
- <div class="holdings">${inputs.map((s) => `<div class="security"><b>Stock ${s.symbol}</b><small>${s.held} shares × ${usd(s.close)}</small><strong>${usd(s.held * s.close)}</strong></div>`).join("")}</div>
- <p class="note">Each selection adds 15% of the account. The position limit is ${pc(cap, 0)}. Excess weight goes to cash. No borrowing or short sales. Each buy and sale costs 0.10% of its value.</p></section>
- ${msg("Try the original example first.", "Use Next to follow the eight steps. You can change the inputs and reset them at any time. Select Answer key to compare your result with the original figures.")}`
+ <div class="hero-value">${usd(capital)}</div>
+ <p>Each strategy picks two stocks at ${usd(capital * 0.15)} each. Keep at least ${usd(capital * 0.10)} in cash when you rebalance.</p>
+ ${budget(usd(capital * 0.30), usd(capital * 0.10))}</section></div>
+ <section class="card">${heading("Starting holdings", tag(usd(row().start_cash) + " in cash before trades"))}
+ ${fromCash
+   ? `<p>You’ve deposited ${usd(capital)} and own no shares. The first rebalance only buys shares. Any money left after whole-share purchases and fees stays in cash.</p>`
+   : `<div class="holdings">${inputs.map((s) => `<div class="security"><b>Stock ${s.symbol}</b><small>${s.held} shares × ${usd(s.close)}</small><strong>${usd(s.held * s.close)}</strong></div>`).join("")}</div>`}
+ <p class="note">Your limit is ${pc(cap, 0)} per stock, or ${usd(capital * cap)} today. Each $1,000 bought or sold costs $1. No borrowing or short sales.</p></section>
+ ${msg("Try both starting points.", "Compare the fees in Orders, then check the closing balance in Review. Switching between existing shares and all cash keeps your rankings and position limit.")}`
 }
 function demoTest() {
   const [a, b, c, e] = d().summary,
     D = list().find((v) => v.symbol === "D")
   const shock = (w) =>
-    `<div class="stressbar"><div style="width:${pc(w / 0.45)}"></div></div><b class="bad">${usd(-20000 * w + 0)}</b>`
+    `<div class="stressbar"><div style="width:${pc(w / 0.45)}"></div></div><b class="bad">${usd(-capital * 0.20 * w + 0)}</b>`
   return `<div class="equal"><section class="card">${heading("What if D falls 20%?")}
  <p>Assume all other prices stay flat. This measures the effect of concentration at target weights before fees.</p>
  ${[
@@ -149,11 +165,11 @@ function demoTest() {
  ]
    .map(([label, w]) => `<div class="stressrow"><span>${label} · ${pc(w, 0)}</span>${shock(w)}</div>`)
    .join("")}
- <div class="formula">${pc(D.weight, 0)} allocation × a 20% fall<strong>${pc(-0.2 * D.weight + 0, 1)} of the account</strong>${usd(20000 * (D.raw - D.weight))} less downside after the cap</div></section>
+ <div class="formula">${pc(D.weight, 0)} allocation × a 20% fall<strong>${pc(-0.2 * D.weight + 0, 1)} of the account</strong>${usd(capital * 0.20 * (D.raw - D.weight))} less downside after the cap</div></section>
  <section class="card">${heading("Compare like for like")}
  <p>The equal-weight benchmark targets 15% in each stock and 10% cash. Both start with the same account, pay the same fee and hold whole shares.</p>
  ${line("One-month fund return", pc(a.ret, 3))}${line("Equal-weight return", pc(b.ret, 3))}${line("Difference", pp(a.ret - b.ret))}
- <p class="note">The screenshot gives returns for A to D. This walkthrough assumes E and F are flat. There is no dividend or interest income.</p></section></div>
+ <p class="note">The fund ends at ${money(a.equity)} versus ${money(b.equity)} for equal weight. ${a.equity === b.equity ? "Both finish level." : `That leaves you ${money(Math.abs(a.equity - b.equity))} ${a.equity > b.equity ? "ahead" : "behind"} after fees.`}</p></section></div>
  <section class="card">${heading("Double the trading cost", tag("One hypothetical month"))}
  ${table(
    ["Portfolio", "Fee rate", "Traded / NAV", "Trading costs", "Net return", "End value"],
@@ -168,6 +184,6 @@ function demoTest() {
    "",
    (j) => j === 0,
  )}
- <p class="note">The reserve is checked after fees. Whole shares can leave slightly more cash than the 10% minimum.</p></section>
- ${msg("How to test a longer history", "One month cannot establish a track record. For a ten-year study, use six years for development, two for validation and two for final evaluation. Track daily drawdowns.", "caution")}`
+ <p class="note">Whole shares matter at ${usd(capital)}. The benchmark allocates ${usd(capital * 0.15)} to D, but at $200 a share it can buy only seven shares. The spare $100 stays in cash before fees.</p></section>
+ ${msg("One hypothetical month", "A, B, C and D move +4%, −2%, +1% and −8%. E and F stay flat. Cash earns no interest. One month cannot establish a track record.", "caution")}`
 }

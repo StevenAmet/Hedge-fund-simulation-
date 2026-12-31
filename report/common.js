@@ -10,7 +10,7 @@ if (!source.smurfit || !source.decade) {
 
 const steps = ["Mandate", "Momentum", "Value", "Quality", "Combine", "Backtest", "Orders", "Review"]
 const titles = [
-  "Set the investment mandate",
+  "Your $10,000 portfolio",
   "Rank price momentum",
   "Find value in earnings",
   "Measure business quality",
@@ -99,7 +99,7 @@ function downloadBtn(action, label = "Export CSV ↓") {
   return `<button class="plain" onclick="${action}">${label}</button>`
 }
 function saveMonth() {
-  download("ledger-" + basket + "-" + (row().month || "example"), list())
+  download("ledger-" + basket + "-" + (row().month || startingName()), list())
 }
 function go(i) {
   step = i
@@ -116,6 +116,7 @@ $("steps").onchange = (e) => go(+e.target.value)
 $("basket").onchange = (e) => {
   basket = e.target.value
   cap = 0.3
+  fromCash = false
   inputs = edits()
   if (demo()) lessonSimulation()
   ix = d().months.length - 1
@@ -135,7 +136,12 @@ function render() {
   closeHelp()
   if (demo()) lessonSimulation()
   $("reset").hidden = !demo() || step === 0
-  $("lesson").textContent = demo() ? "Answer key" : "Slide example"
+  $("lesson").textContent = demo() ? "Answer key" : "Retail example"
+  $("startwrap").hidden = !demo() || step !== 0
+  for (const [id, on] of [["existing", !fromCash], ["deposit", fromCash]]) {
+    $(id).setAttribute("aria-pressed", String(on))
+    $(id).classList.toggle("on", on)
+  }
   $("nav").innerHTML = steps
     .map(
       (s, i) =>
@@ -148,9 +154,10 @@ function render() {
     "Step " +
     pad(step + 1) +
     " / 08     ·     " +
-    (demo() ? "Paper walkthrough" : basket === "smurfit" ? "Smurfit basket" : "Separate 10-year study")
-  $("kicker").insertAdjacentHTML("beforeend", help(titles[step]))
-  $("title").textContent = titles[step]
+    (demo() ? (step === 0 ? "Retail investor" : fromCash ? "All cash start" : "Existing shares")
+      : basket === "smurfit" ? "Smurfit basket" : "Separate 10-year study")
+  $("kicker").insertAdjacentHTML("beforeend", help(step === 0 ? "Investment mandate" : titles[step]))
+  $("title").textContent = !demo() && step === 0 ? "Your portfolio" : titles[step]
   $("monthwrap").style.display = demo() || step === 0 || step === 5 ? "none" : "flex"
   $("month").innerHTML = demo()
     ? ""
@@ -187,7 +194,7 @@ function draw() {
   $("navBtn").className = view ? "" : "on"
   $("ddBtn").className = view ? "on" : ""
   const series = [
-    { date: d().months[0].signal, equity: 100000, equal: 100000, equity_dd: 0, equal_dd: 0 },
+    { date: d().months[0].signal, equity: d().summary[0].begin, equal: d().summary[1].begin, equity_dd: 0, equal_dd: 0 },
     ...d().daily,
   ]
   const width = elem.clientWidth,

@@ -2,7 +2,7 @@ function mandate() {
   if (demo()) return startExample()
   const k = basket === "smurfit"
   return `${stats()}<div class="cols">${chartCard()}<section class="card dark"><div class="eyebrow">${labelled("Starting paper account · USD", "Starting paper account")}</div>
- <div class="hero-value">$100,000</div><p>Each strategy selects two stocks every month. Each selection is worth 15%.</p>${budget("30%", "10%")}</section></div>
+ <div class="hero-value">${usd(d().summary[0].begin)}</div><p>Each strategy picks two stocks a month. Each pick starts at ${usd(d().summary[0].begin * 0.15)} and changes with the account.</p>${budget("30%", "10%")}</section></div>
  <section class="card">${heading("The six-stock universe", tag("Long only · No leverage"))}
  <div class="holdings">${d()
    .symbols.map((s) => `<div class="security"><b>${s}</b><small>${names[s]}</small></div>`)

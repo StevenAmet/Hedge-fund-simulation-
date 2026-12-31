@@ -4,23 +4,16 @@ import json
 from base64 import b64encode
 from pathlib import Path
 
-from .example import tutorial
+from .example import lesson_data
 from .inputs import ROOT
 
 
 def render_dashboard(dest: Path = ROOT / "output") -> str:
     """Always provide the six-stock exercise, even in a fresh clone."""
     results = dest / "research.json"
-    if results.exists():
-        data = results.read_text(encoding="utf-8")
-    else:
-        ledger, totals = tutorial()
-        rows = ledger.rename_axis("symbol").reset_index().to_json(orient="records")
-        data = json.dumps(
-            {"names": {}, "lesson": json.loads(rows), "answer": totals},
-            allow_nan=False,
-            default=float,
-        )
+    payload = json.loads(results.read_text(encoding="utf-8")) if results.exists() else {"names": {}}
+    payload.update(lesson_data())
+    data = json.dumps(payload, allow_nan=False, separators=(",", ":"), default=float)
     data = data.replace("</", "<\\/")
 
     repo = ROOT / "report"

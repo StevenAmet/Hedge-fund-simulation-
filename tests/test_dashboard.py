@@ -13,8 +13,10 @@ def test_dashboard_from_fresh_checkout(tmp_path):
     raw = html.split('<script id="data" type="application/json">')[1].split("</script>")[0]
     demo = json.loads(raw)
     assert len(demo["lesson"]) == 6 and "decade" not in demo
-    assert demo["answer"]["final"] == 98025
-    assert demo["answer"]["cash"] == 24975
+    assert demo["capital"] == 10000
+    assert demo["cashAnswer"]["final"] == 9797.50
+    assert demo["answer"]["final"] == 9802.50
+    assert demo["answer"]["cash"] == 2497.50
     assert "FONTDATA" not in html and "/*DATA*/" not in html and "<script src=" not in html
     assert export(tmp_path / "local").read_text(encoding="utf-8") == html
 
