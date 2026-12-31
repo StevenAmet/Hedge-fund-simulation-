@@ -2,9 +2,11 @@
 
 [**Open the live Streamlit dashboard →**](https://hedge-fund-simulation-sa.streamlit.app/)
 
-## A $10,000 portfolio for a retail investor
+## Choose your own starting balance
 
-How much of a $10,000 account ends up in one stock if three strategies pick it? In this example, the votes give stock D $4,500. A 30% limit brings that down to $3,000, so a 20% fall in D alone would cost the account $600.
+Enter a positive amount in **Starting balance (USD)**. The default is $10,000. Try `5000`, `$5,000.50` or `5k`, then press Enter or tap outside the field. The model recalculates the budget, whole shares, benchmark, trading costs and closing balance. If a target is too small to buy one share, that money stays in cash.
+
+How much of the default $10,000 account ends up in one stock if three strategies pick it? In this example, the votes give stock D $4,500. A 30% limit brings that down to $3,000, so a 20% fall in D alone would cost the account $600.
 
 Manage a personal paper portfolio using momentum, value and quality. Rank six fictional stocks each month, buy whole shares, keep a cash reserve and compare the result with an equal-weight portfolio after fees.
 
@@ -12,9 +14,11 @@ Manage a personal paper portfolio using momentum, value and quality. Rank six fi
 
 ### Choose a starting point
 
-Open **01 · Mandate** and choose **Existing shares**. Enter whole shares for any of the six fictional stocks. Press Enter or tap outside a field to update the cash balance. For example, changing A from 20 to 10 shares frees up $1,000 and leaves $3,000 cash. Holdings above $10,000 pause the simulation until you reduce the quantities. **All cash** starts with a $10,000 deposit. Switch back to restore your edited holdings.
+Open **01 · Mandate**. Set your balance first. **Existing shares** starts with 20%, 10%, 10% and 40% in A through D, rounded down to whole shares. Changing the amount restores these sample quantities and clears statement and order checks. Your scores and position limit stay in place.
 
-Choose any of the eight steps from **Step** or use **Next**. The public simulation covers one fictional month and requires no date selection. **Holding month** is only available in a historical study with saved monthly results. The **Answer key** shows the original scores, quantities and limit for the selected starting point.
+Enter whole shares for any of the six fictional stocks. Press Enter or tap outside a field to update the cash balance. For example, changing A from 20 to 10 shares frees up $1,000 and leaves $3,000 cash. Holdings above your starting balance pause the simulation until you reduce the quantities. **All cash** starts with your entire deposit available. Switch back to restore your edited holdings.
+
+Choose any of the eight steps from **Step** or use **Next**. The public simulation covers one fictional month and requires no date selection. **Holding month** is only available in a historical study with saved monthly results. The **Answer key** uses your balance and selected starting point with the original scores and limit. Worked figures below use the default $10,000.
 
 | Default one-month example | Existing shares | All cash |
 | --- | ---: | ---: |
@@ -69,15 +73,15 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Open the address printed by Streamlit. **Reset inputs** restores the original holdings, scores and 30% limit for the selected starting point. Edits last for the current Streamlit session. Export edited orders from step 7 or the ledger from step 8. **Download the offline example** opens a separate HTML version with the original presets and its own score controls.
+Open the address printed by Streamlit. **Reset inputs** keeps the chosen balance and restores the original holdings, scores and 30% limit for the selected starting point. Edits last for the current Streamlit session. Export edited orders from step 7 or the ledger from step 8. **Download the offline example** opens a separate HTML version at your chosen balance, with the original presets and its own balance and score controls.
 
 To deploy your own copy on Streamlit Community Cloud, select your repository, the `main` branch and `app.py` as the entry point.
 
-For the Python calculations, open the [standalone notebook](Hedge-Fund-Simulation.ipynb) and choose **Run All**. Set `start_in_cash = True` to simulate the first investment. The notebook only imports pandas and the Python standard library.
+For the Python calculations, open the [standalone notebook](Hedge-Fund-Simulation.ipynb) and choose **Run All**. Change `capital` in the first cell to set your balance. Set `start_in_cash = True` to simulate the first investment. The notebook only imports pandas and the Python standard library.
 
 ## Optional historical examples
 
-Both the strategy and the benchmark begin with **$10,000 in cash**. The model recalculates whole-share orders, uninvested cash, dividends and fees each month. These results come from two separate local studies. The public repository excludes market data and generated ledgers.
+The saved historical results use a separate fixed starting value of **$10,000 in cash** for both accounts. Changing the retail balance leaves those historical studies unchanged. The model recalculates whole-share orders, uninvested cash, dividends and fees each month. These results come from two separate local studies. The public repository excludes market data and generated ledgers.
 
 | Basket | Completed months | Fund net return | Equal-weight return | Fund max drawdown | Fund costs |
 | --- | --- | ---: | ---: | ---: | ---: |

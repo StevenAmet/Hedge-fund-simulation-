@@ -157,6 +157,20 @@ def delta_orders(nav, weights, prior_close, held, pending=None):
     return target, (needed - o).astype(np.int64)
 
 
+def reserve_batch(target, op, weights, after, cash):
+    """Cover part of a large cash deficit before trimming the last whole shares."""
+    gap = (after - 10 * cash) / 10
+    if gap <= 20 * op.max():
+        return None
+    # Cut only overweight lines, by at most half their excess. The next pass
+    # recalculates both commissions and the exact cash floor.
+    excess = target * op - np.asarray(weights) * after
+    cuts = np.floor(np.maximum(0, excess) / (2 * op)).astype(np.int64)
+    if 0 < cuts @ op < gap:
+        return cuts
+    return None
+
+
 def trade_plan(nav_cents, weights, last, held, op, opening_cash, fee_bps, cap):
     """Commit prior-close quantities, then trim for opening gaps and the cash floor."""
     held = np.asarray(held, dtype=np.int64)
@@ -176,6 +190,10 @@ def trade_plan(nav_cents, weights, last, held, op, opening_cash, fee_bps, cap):
             raise ArithmeticError("No equity remaining")
         # The stock limit is on the pre-cost target, as in the slides. Cash is tested after fees.
         if cash * 10 < after:
+            batch = reserve_batch(target, op, weights, after, cash)
+            if batch is not None:
+                target -= batch
+                continue
             # Remove one share from the most overweight line, then recheck fees.
             k = int(
                 np.argmax(np.where(target > 0, target * op - np.asarray(weights) * after, -np.inf))

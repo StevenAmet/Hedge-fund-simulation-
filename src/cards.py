@@ -19,7 +19,7 @@ HELP = {
     "Votes": "One vote is worth 15% of the account before the stock limit.",
     "Combined": "Allocation from all three rankings before the position limit.",
     "Target": "The smaller of the combined weight and the position limit. Excess goes to cash.",
-    "Target USD": "Target percentage times the opening $10,000 balance before rounding.",
+    "Target USD": "Target percentage times the opening account balance before rounding.",
     "Portfolio": "Equal weight targets 15% for each stock. The fund uses the rankings.",
     "Fee rate": "Percentage charged on every purchase and sale.",
     "Turnover": "Total dollars bought and sold divided by opening account value.",
@@ -66,14 +66,20 @@ def metrics(items):
         col.metric(label, usd(amount), help=hint, border=True)
 
 
-def budget():
-    st.html("""<div class="hf-budget"><small>STRATEGY BUDGET · USD</small>
-        <strong>$10,000</strong>
+def label_usd(value):
+    """Show cents whenever they affect the displayed amount."""
+    return usd(value).removesuffix(".00")
+
+
+def budget(capital):
+    sleeve = label_usd(capital * 0.30)
+    st.html(f"""<div class="hf-budget"><small>STRATEGY BUDGET · USD</small>
+        <strong>{label_usd(capital)}</strong>
         <div class="hf-bar"><i></i><i></i><i></i><i></i></div>
-        <div class="hf-parts"><span>Momentum <b>$3,000</b></span>
-        <span>Value <b>$3,000</b></span><span>Quality <b>$3,000</b></span>
-        <span>Cash reserve <b>$1,000</b></span></div>
-        <p>Each strategy picks two stocks at $1,500 each. Overlapping picks can leave extra cash after the position limit.</p></div>""")
+        <div class="hf-parts"><span>Momentum <b>{sleeve}</b></span>
+        <span>Value <b>{sleeve}</b></span><span>Quality <b>{sleeve}</b></span>
+        <span>Cash reserve <b>{label_usd(capital * 0.10)}</b></span></div>
+        <p>Each strategy picks two stocks at 15% each ({label_usd(capital * 0.15)}) before the position limit. Money left after rounding down to whole shares stays in cash.</p></div>""")
     st.caption(
         "One fictional month · Six stocks · Whole shares only. The next steps let you change past prices, earnings and profitability."
     )

@@ -246,36 +246,36 @@ function modal(title, html) {
   })
 }
 $("lesson").onclick = () => {
-  const x = initialStocks(),
-    a = fromCash ? source.cashAnswer : source.answer,
-    buys = sum(x, (v) => Math.max(v.order, 0) * v.close),
-    sales = sum(x, (v) => Math.max(-v.order, 0) * v.close),
-    cash = capital - sum(x, (v) => v.held * v.close),
-    held = x.find((v) => v.symbol === "D").shares
+  const reference = calculateLesson(edits(), 0.3),
+    x = reference.stocks,
+    a = reference.months[0],
+    { buys, sales, start_cash: cash } = a,
+    held = x.find((v) => v.symbol === "D").shares,
+    next = Math.floor(a.equity * 0.30 / 184)
   modal(
     "Retail investor · " + (fromCash ? "All cash" : "Existing shares"),
-    `<h2>The ${usd(capital)} answer key</h2>
+    `<h2>The ${amount(capital)} answer key</h2>
  <p>This uses the starting point you chose with the default rankings and 30% limit. Opening the answer key leaves your edits in place.</p>
  <h3>01–04 &nbsp; Divide the account and rank six stocks</h3>
- <p>Split $9,000 across three rules and keep $1,000 in reserve. Each pick gets $1,500. Momentum picks A and D, value picks B and D, and quality picks C and D.</p>
+ <p>Split ${amount(capital * 0.9)} across three rules and keep ${amount(capital * 0.1)} in reserve. Each pick gets ${amount(capital * 0.15)}. Momentum picks A and D, value picks B and D, and quality picks C and D.</p>
  ${table(
    ["Stock", "Momentum", "Yield", "Profit / assets", "Votes", "Target"],
    x.map((v) => [v.symbol, pc(v.momentum, 0), pc(v.value, 0), pc(v.quality, 0), v.votes, pc(v.target, 0)]),
    "compact",
    (i) => i === 3,
  )}
- <h3>05–06 &nbsp; Limit overlap and test the downside</h3><p>D gets three votes worth $4,500. The 30% limit caps it at $3,000, leaving a $2,500 cash target. In a separate stress test, a 20% fall in D costs $600 after the cap, down from $900. A 20% cap leaves $3,500 in cash before costs.</p>
+ <h3>05–06 &nbsp; Limit overlap and test the downside</h3><p>D gets three votes worth ${amount(capital * 0.45)}. The 30% limit caps it at ${amount(capital * 0.30)}, leaving a cash target of ${amount(capital * 0.25)}. A 20% fall in D costs ${amount(capital * 0.06)} after the cap, down from ${amount(capital * 0.09)}.</p>
  <h3>07 &nbsp; Simulate whole-share orders</h3>
  ${table(
    ["Stock", "Held", ["Target", "Target shares"], "Change", "Fee", "Price P&L"],
-   x.map((v) => [v.symbol, v.held, v.shares, deltaName(v.order), money(v.fee), change(v.pnl)]),
+   x.map((v) => [v.symbol, v.held, v.shares, deltaName(v.order), money(v.fee), change(v.price_pnl)]),
    "compact",
    (i) => i === 3,
  )}
- <p>${usd(cash)} starting cash + ${usd(sales)} sales − ${usd(buys)} purchases − ${money(a.fees)} fees = ${money(a.cash)} left in cash.</p>
+ <p>${amount(cash)} starting cash + ${usd(sales)} sales − ${usd(buys)} purchases − ${money(a.fees)} fees = ${money(a.cash)} left in cash.</p>
  <h3>08 &nbsp; Review the month</h3>
- <p>A, B and C gained $45 together. D lost $240. After fees the account lost ${money(capital - a.final)}. Two votes next month give D a ${money(a.final * 0.30)} target. At $184 per share, that buys ${held + a.next_D} whole shares. You already hold ${held}, so no trade is needed.</p>
- ${msg("Closing equity", money(a.final) + " from " + usd(capital) + ", with no dividends or interest.")}
+ <p>Prices contributed ${money(a.market)}. After fees the result was ${money(a.pnl)}. Two votes next month give D a ${money(a.equity * 0.30)} target. At $184 per share that buys ${next} whole shares. You hold ${held}. The simulated order is <b>${deltaName(next - held)}</b>.</p>
+ ${msg("Closing equity", money(a.equity) + " from " + amount(capital) + ", with no dividends or interest.")}
  <div class="bottom"><button class="action" onclick="$('dialog').close();$('basket').value=basket='demo';ix=0;cap=0.3;inputs=edits();go(0)">Restart the example →</button></div>`,
   )
 }
@@ -283,7 +283,7 @@ $("method").onclick = () =>
   modal(
     "Data & method",
     `<h2>How to read this simulation</h2>
- <p>This retail adaptation of Matt Dancho’s eight-step example for Quant Science uses a $10,000 personal account. Start with $8,000 in shares and $2,000 cash or with a $10,000 cash deposit. There is no leverage, short selling or outside capital. The A–F example uses hypothetical prices. A, B, C and D move +4%, −2%, +1% and −8% in the worked month. E and F are assumed flat for the benchmark and edits. The worksheet resets on reload.</p>
+ <p>This retail adaptation of Matt Dancho’s eight-step example for Quant Science uses a personal account. Set your balance in Mandate. Start with sample holdings rounded down to whole shares or keep the entire deposit in cash. There is no leverage, short selling or outside capital. The A–F example uses hypothetical prices. A, B, C and D move +4%, −2%, +1% and −8% in the worked month. E and F are assumed flat for the benchmark and edits. The worksheet resets on reload.</p>
  <h3>Optional historical examples</h3>
  <p>Apple, Microsoft, Coca-Cola, Johnson &amp; Johnson and Home Depot are common to both examples. <a target="_blank" rel="noopener" href="https://www.smurfitwestrock.com/newsroom/press-releases/2024/smurfit-westrock-makes-its-debut-in-new-york-and-london">Smurfit Westrock</a> began NYSE trading in July 2024. The first SW signal waits for four complete post-combination quarters. Packaging Corp. of America replaces it for the separate 2016–25 test.</p>
  <p>Month-end decisions use adjusted closing prices from <a target="_blank" rel="noopener" href="https://finance.yahoo.com/">Yahoo Finance</a> for momentum. Earnings and gross profit use the latest four quarters from original <a target="_blank" rel="noopener" href="https://www.sec.gov/search-filings/edgar-application-programming-interfaces">SEC filings</a> dated strictly before the signal. Fourth-quarter figures may be derived by subtracting nine months from the full year, which approximates EPS. Ties are settled by ticker.</p>

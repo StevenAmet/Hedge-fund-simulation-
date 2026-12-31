@@ -95,13 +95,17 @@ const topics = {
     "Every month, three rules rank the same six stocks. Each rule splits 30% of the account between two winners.",
     "If a stock wins twice, it gets two votes worth 30% before the position limit.",
   ],
+  "Starting balance": [
+    "Enter the account’s total value, including any shares. Changing the amount resizes the sample holdings but keeps your score and position limit edits.",
+    "Try 5000, $5,000.50 or 5k. Only whole shares are used and any unspent money stays in cash.",
+  ],
   "Starting point": [
-    "Choose Existing shares for $8,000 invested and $2,000 in cash. Choose All cash to begin with a $10,000 deposit. The benchmark starts the same way.",
+    () => `Existing shares scales the sample positions to your ${amount(capital)} account. All cash starts with no shares. The benchmark starts the same way.`,
     "Switching changes the shares you need to trade and the fees. Your scoring inputs and position limit stay the same.",
   ],
   "Starting paper account": [
-    () => `You start with ${usd(accountStart())} in this paper portfolio. You can only invest available money. The account never borrows or sells short.`,
-    () => `Each strategy gets ${usd(accountStart() * 0.3)} at the start. Two selections per strategy means ${usd(accountStart() * 0.15)} per pick before limits.`,
+    () => `You start with ${amount(accountStart())} in this paper portfolio. You can only invest available money. The account never borrows or sells short.`,
+    () => `Each strategy gets ${amount(accountStart() * 0.3)} at the start. Two selections per strategy means ${amount(accountStart() * 0.15)} per pick before limits.`,
   ],
   "Cash reserve": [
     "The model keeps at least 10% of account value in cash after fees at each rebalance. Unused allocations also stay in cash.",
@@ -109,7 +113,7 @@ const topics = {
   ],
   "Starting holdings": [
     "These are the shares owned before rebalancing. Multiply shares by the last closing price to value each position.",
-    () => fromCash ? "Your entire $10,000 deposit is available for the first purchases and fees." : "Four holdings are worth $8,000. Adding $2,000 in cash gives the $10,000 starting account.",
+    () => `You hold ${money(capital - row().start_cash)} in shares and ${money(row().start_cash)} in cash, for a total of ${money(capital)}.`,
   ],
   "The six-stock universe": [
     "The universe is the list of eligible stocks. A stock can be eligible without winning a place in the portfolio.",

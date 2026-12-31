@@ -1450,3 +1450,10 @@ th .help span,
     max-width: 100%;
   }
 }
+.balance-edit { margin: 12px 0 }
+.balance-edit label { color: #d7e6ff }
+.balance-edit .inline { margin-top: 6px; gap: 8px; flex-wrap: wrap }
+.balance-edit input { flex: 1 1 115px; min-width: 0; width: 100%; color: var(--ink) }
+.balance-edit button.action { flex: 1 0 auto; padding: 9px 12px; min-height: 40px }
+#capitalWarn { margin-top: 6px; color: #ffe2cc; font-size: 13px }
+#title, .hero-value, .dark .row b, .security, .stat .big { overflow-wrap: anywhere }

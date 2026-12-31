@@ -117,3 +117,20 @@ def test_offline_page_never_presents_an_empty_month_menu(browser, tmp_path):
         assert page.locator("#month").is_disabled()
         assert not page.locator("#month").is_visible()
         assert page.locator("#screen").inner_text().strip()
+
+
+def test_offline_amount_change(browser, tmp_path):
+    page = browser.new_page(viewport={"width": 393, "height": 800}, is_mobile=True, has_touch=True)
+    page.goto(export(tmp_path, capital=5000.50).as_uri())
+    assert "$5,000.50" in page.locator("#title").inner_text()
+    page.fill("#capitalInput", "0")
+    page.locator(".balance-edit .action").tap()
+    assert "positive" in page.locator("#capitalWarn").inner_text()
+    page.fill("#capitalInput", "$12,345.67")
+    page.locator(".balance-edit .action").tap()
+    assert "$12,345.67" in page.locator("#title").inner_text()
+    page.select_option("#steps", "7")
+    assert "$12,107.62" in page.locator("#screen").inner_text()
+    page.locator("#lesson").tap()
+    assert "$12,107.62" in page.locator("dialog").inner_text()
+    assert "Buy 1" in page.locator("dialog").inner_text()

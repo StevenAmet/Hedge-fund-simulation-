@@ -201,6 +201,8 @@ def test_notebook_standalone(tmp_path, monkeypatch):
     )
     assert ns["cash_weight"] == pytest.approx(0.35)
     assert len(list(tmp_path.glob("runs/*/*.csv"))) == 3
+    exec(code.replace("capital = 10_000", "capital = 12345.67"), ns)
+    assert (ns["final"], ns["difference"]) == (12107.62, 1)
 
 
 @needs_inputs
@@ -215,3 +217,39 @@ def test_bundled_results(main, long_run):
 
     html = render_dashboard()
     assert "/*DATA*/" not in html and "FONTDATA" not in html and "<script src=" not in html
+
+
+def test_balance_formats_and_precision():
+    from src.example import balance_cents
+
+    assert balance_cents(" $12,345.67 ") == 1_234_567
+    assert balance_cents("2.5k") == 250_000
+    assert balance_cents("0.01") == 1
+    for bad in ("", "0", "-1", "2,3", "0.001", "nan", "1e9", "1.5.0", "9999999999999999"):
+        with pytest.raises(ValueError):
+            balance_cents(bad)
+
+
+@pytest.mark.parametrize("balance", [0.01, 120, 5000, 5000.50, 12345.67, 25_000, 10_000_000_000])
+def test_custom_balance_ledger(balance):
+    from src.example import example_inputs, simulate_month
+
+    for cash in (False, True):
+        base = example_inputs(capital=balance, start_in_cash=cash)
+        assert base.held @ base.close <= balance
+        if cash:
+            assert not base.held.any()
+        for equal in (False, True):
+            x, total = simulate_month(base, capital=balance, equal=equal)
+            assert total["cash"] >= 0.1 * (balance - total["fees"]) - 0.00001
+            assert total["cash"] + x.shares @ x.close == pytest.approx(
+                balance - total["fees"], rel=0, abs=0.005
+            )
+            assert total["final"] == pytest.approx(
+                balance + x.pnl.sum() - total["fees"], rel=0, abs=0.005
+            )
+    if balance == 5000:
+        x, y = tutorial(capital=balance)
+        assert x.held.to_list() == [10, 10, 5, 10, 0, 0]
+        assert x.shares.to_list() == [7, 15, 7, 7, 0, 0]
+        assert y == dict(cash=1448.65, fees=1.35, final=4906.65, next_D=0)

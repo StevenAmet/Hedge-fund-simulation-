@@ -112,3 +112,53 @@ assert example.tutorial()[1]["final"] == 9802.50
         cwd=ROOT,
         check=True,
     )
+
+
+def test_custom_balance_tracks_edits_and_recalculates_all_steps():
+    app = AppTest.from_file(str(ROOT / "app.py")).run(timeout=20)
+
+    def set_amount(raw):
+        app.text_input(key="starting_balance").set_value(raw).run()
+        assert not app.exception
+
+    set_amount("$12,345.67")
+    assert app.number_input[0].value == 24
+    assert any("$2,745.67" in e.proto.body for e in app.get("html"))
+    app.number_input[0].set_value(15).run()
+    step(app, 3)
+    app.number_input[0].set_value(2.0).run()
+    step(app, 5)
+    app.slider[0].set_value(20).run()
+    set_amount("5k")
+    assert app.metric[0].value == "$1,750.00"
+    step(app, 3)
+    assert app.metric[0].value == "4.00%"
+    step(app, 1)
+    assert app.number_input[0].value == 10
+    app.button[-1].click().run()
+    assert app.text_input[0].value == "5k"
+    for i in range(2, 9):
+        step(app, i)
+    assert [m.value for m in app.metric] == ["-$93.35", "$4,906.65", "$1,448.65"]
+    set_amount("0")
+    assert app.error and not app.metric
+    set_amount("0.01")
+    assert app.metric[1].value == "$0.01"
+    assert app.success
+    set_amount("25000")
+    assert app.metric[1].value == "$24,511.65"
+    app.button_group[0].set_value("All cash").run()
+    step(app, 1)
+    assert any(
+        "$25,000.00" in h.proto.body and "Cash left" in h.proto.body for h in app.get("html")
+    )
+
+
+def test_download_includes_selected_balance(tmp_path):
+    html = render_dashboard(tmp_path, capital=5000.50)
+    raw = json.loads(
+        html.split('<script id="data" type="application/json">')[1].split("</script>")[0]
+    )
+    assert raw["capital"] == 5000.50
+    assert raw["answer"]["final"] == 4907.15
+    assert raw["cashAnswer"]["final"] == 4904.95

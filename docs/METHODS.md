@@ -1,8 +1,8 @@
 # Data and methods
 
-## The $10,000 retail account
+## The retail account
 
-The personal portfolio starts with $10,000. In **Existing shares** it holds 20 A, 20 B, 10 C and 20 D with $2,000 cash. In **All cash** it holds no shares. The comparison account always starts with the same holdings and cash. The exercise keeps prices, accounting inputs and return assumptions fixed as the opening portfolio changes.
+The personal portfolio accepts a positive USD starting balance to the nearest cent. The default is $10,000. Sample positions use 20%, 10%, 10% and 40% in A through D, rounded down to whole shares. Unused dollars stay in cash. The following figures describe the default balance. In **Existing shares** it holds 20 A, 20 B, 10 C and 20 D with $2,000 cash. In **All cash** it holds no shares. The comparison account always starts with the same holdings and cash. The exercise keeps prices, accounting inputs and return assumptions fixed as the opening portfolio changes.
 
 Rebalancing the existing holdings trades $2,500. Building the same portfolio from a deposit trades $7,500. At 0.10%, the difference in cost is $5. Whole shares also affect the next rebalance. A $2,940.75 target at $184 buys only 15 shares, leaving $180.75 of the target unspent.
 

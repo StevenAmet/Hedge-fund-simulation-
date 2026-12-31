@@ -1,9 +1,13 @@
 // An editable, one-month portfolio. The only assumed returns are 0% on E and F.
 const demo = () => basket === "demo"
-const capital = source.capital
+let capital = source.capital
 let fromCash = false
 const startingName = () => fromCash ? "all-cash" : "existing-shares"
-const initialStocks = () => fromCash ? source.cashLesson : source.lesson
+const initialStocks = () => source.lesson.map((stock, i) => ({
+  ...stock,
+  held: fromCash || !source.openingPct[i] ? 0
+    : Math.floor(Math.round(capital * 100) / (10000 * stock.close / source.openingPct[i])),
+}))
 const edits = () => initialStocks().map((x) => ({ ...x, gp: x.gp * 1e6, assets: x.assets * 1e6 }))
 
 // Changing how the account starts preserves the edited scores and position limit.
@@ -17,9 +21,22 @@ let inputs = edits()
 inputs.forEach((v) => (names[v.symbol] = "Stock " + v.symbol))
 const moneyCents = (x) => Math.round(x * 100)
 const deltaName = (q) => (q === 0 ? "Hold" : (q > 0 ? "Buy " : "Sell ") + Math.abs(q))
+function changeBalance(value) {
+  const match = /^\$? *([0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(\.[0-9]{1,2})? *([kK]?)$/.exec(value.trim())
+  const cents = match && Number(match[1].replaceAll(",", "") + (match[2] || ".00").slice(1).padEnd(2, "0")) * (match[3] ? 1000 : 1)
+  if (!Number.isSafeInteger(cents) || cents < 1 || cents > source.maxCents) {
+    $("capitalWarn").textContent = "Enter a positive USD balance to the nearest cent, such as 5000 or 5k."
+    return
+  }
+  capital = cents / 100
+  setOpening(fromCash)
+}
 function lessonSimulation() {
-  const openingCash = capital - sum(inputs, s => s.held * s.close)
-  const ranked = inputs.map((x) => ({
+  source.demo = calculateLesson(inputs, cap)
+}
+function calculateLesson(positions, positionLimit) {
+  const openingCash = moneyCents(capital - sum(positions, s => s.held * s.close)) / 100
+  const ranked = positions.map((x) => ({
     ...x,
     momentum: x.p1 / x.p12 - 1,
     value: x.eps / x.close,
@@ -62,8 +79,17 @@ function lessonSimulation() {
       }
       fee = moneyCents(sum(rs, (x) => x.fee)) / 100
       cash = moneyCents(openingCash - sum(rs, (x) => x.notional) - fee) / 100
-      if (cash >= (capital - fee) * 0.1) break
+      const gap = (moneyCents(capital) - moneyCents(fee) - 10 * moneyCents(cash)) / 1000
+      if (gap <= 0) break
       const over = (x) => x.end_qty * x.open - x.weight * (capital - fee)
+      if (gap > 20 * Math.max(...rs.map(v => v.open))) {
+        const cuts = rs.map(v => Math.floor(Math.max(0, over(v)) / (2 * v.open)))
+        const trimmed = cuts.reduce((t, n, i) => t + rs[i].open * n, 0)
+        if (trimmed > 0 && trimmed < gap) {
+          rs.forEach((v, i) => (v.end_qty -= cuts[i]))
+          continue
+        }
+      }
       const cut = rs.filter((x) => x.end_qty > 0).sort((a, b) => over(b) - over(a))[0]
       cut.end_qty--
     }
@@ -94,15 +120,16 @@ function lessonSimulation() {
     }
     return { rs, summary }
   }
-  const a = run(cap, 10),
+  const a = run(positionLimit, 10),
     b = run(0.3, 10, true)
   a.summary.equal_ret = b.summary.ret
   a.summary.equal_equity = b.summary.equity
-  source.demo = {
+  return {
     symbols: ranked.map((x) => x.symbol),
     months: [a.summary],
+    benchmarkD: b.rs.find(v => v.symbol === "D").shares,
     stocks: a.rs,
-    summary: [a.summary, b.summary, run(cap, 20).summary, run(0.3, 20, true).summary],
+    summary: [a.summary, b.summary, run(positionLimit, 20).summary, run(0.3, 20, true).summary],
   }
 }
 function resetExample() {
@@ -142,21 +169,26 @@ function startExample() {
  <p>Manage your own paper account using six fictional stocks. Can these rules beat an equal split after fees? Select a strategy to see its picks or tap a <b>?</b> for help.</p>
  ${rules.map((r, i) => `<div class="rulebtn"><span class="icon"><svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${glyphs[i]}</svg></span><span><button class="rule-link" onclick="go(${i + 1})">${steps[i + 1]}</button>${help(steps[i + 1])}<small>${r}</small></span><span aria-hidden="true" class="terr">→</span></div>`).join("")}</section>
  <section class="card dark"><div class="eyebrow">${labelled("Starting paper account · USD", "Starting paper account")}</div>
- <div class="hero-value">${usd(capital)}</div>
- <p>Each strategy picks two stocks at ${usd(capital * 0.15)} each. Keep at least ${usd(capital * 0.10)} in cash when you rebalance.</p>
- ${budget(usd(capital * 0.30), usd(capital * 0.10))}</section></div>
- <section class="card">${heading("Starting holdings", tag(usd(row().start_cash) + " in cash before trades"))}
+ <div class="hero-value">${amount(capital)}</div>
+ <form class="balance-edit" onsubmit="event.preventDefault();changeBalance($('capitalInput').value)">
+ <div><label for="capitalInput">Starting balance (USD)</label>${help("Starting balance")}</div>
+ <div class="inline"><input id="capitalInput" inputmode="decimal" maxlength="32" value="${capital}"><button type="submit" class="action">Apply balance</button></div>
+ <div id="capitalWarn" role="alert"></div></form>
+ <p>Each strategy picks two stocks at ${amount(capital * 0.15)} each. Keep at least ${amount(capital * 0.10)} in cash when you rebalance.</p>
+ ${budget(amount(capital * 0.30), amount(capital * 0.10))}</section></div>
+ <section class="card">${heading("Starting holdings", tag(amount(row().start_cash) + " in cash before trades"))}
  ${fromCash
-   ? `<p>You’ve deposited ${usd(capital)} and own no shares. The first rebalance only buys shares. Any money left after whole-share purchases and fees stays in cash.</p>`
+   ? `<p>You’ve deposited ${amount(capital)} and own no shares. Only purchases that fit the whole-share targets are made. Any money left after whole-share purchases and fees stays in cash.</p>`
    : `<div class="holdings">${inputs.map((s) => `<div class="security"><b>Stock ${s.symbol}</b><small>${s.held} shares × ${usd(s.close)}</small><strong>${usd(s.held * s.close)}</strong></div>`).join("")}</div>`}
- <p class="note">Your limit is ${pc(cap, 0)} per stock, or ${usd(capital * cap)} today. Each $1,000 bought or sold costs $1. No borrowing or short sales.</p></section>
+ <p class="note">Your limit is ${pc(cap, 0)} per stock, or ${amount(capital * cap)} today. Each $1,000 bought or sold costs $1. No borrowing or short sales.</p></section>
  ${msg("Try both starting points.", "Compare the fees in Orders, then check the closing balance in Review. Switching between existing shares and all cash keeps your rankings and position limit.")}`
 }
 function demoTest() {
   const [a, b, c, e] = d().summary,
-    D = list().find((v) => v.symbol === "D")
+    D = list().find((v) => v.symbol === "D"),
+    benchmarkD = d().benchmarkD
   const shock = (w) =>
-    `<div class="stressbar"><div style="width:${pc(w / 0.45)}"></div></div><b class="bad">${usd(-capital * 0.20 * w + 0)}</b>`
+    `<div class="stressbar"><div style="width:${pc(w / 0.45)}"></div></div><b class="bad">${amount(-capital * 0.20 * w + 0)}</b>`
   return `<div class="equal"><section class="card">${heading("What if D falls 20%?")}
  <p>Assume all other prices stay flat. This measures the effect of concentration at target weights before fees.</p>
  ${[
@@ -165,7 +197,7 @@ function demoTest() {
  ]
    .map(([label, w]) => `<div class="stressrow"><span>${label} · ${pc(w, 0)}</span>${shock(w)}</div>`)
    .join("")}
- <div class="formula">${pc(D.weight, 0)} allocation × a 20% fall<strong>${pc(-0.2 * D.weight + 0, 1)} of the account</strong>${usd(capital * 0.20 * (D.raw - D.weight))} less downside after the cap</div></section>
+ <div class="formula">${pc(D.weight, 0)} allocation × a 20% fall<strong>${pc(-0.2 * D.weight + 0, 1)} of the account</strong>${amount(capital * 0.20 * (D.raw - D.weight))} less downside after the cap</div></section>
  <section class="card">${heading("Compare like for like")}
  <p>The equal-weight benchmark targets 15% in each stock and 10% cash. Both start with the same account, pay the same fee and hold whole shares.</p>
  ${line("One-month fund return", pc(a.ret, 3))}${line("Equal-weight return", pc(b.ret, 3))}${line("Difference", pp(a.ret - b.ret))}
@@ -184,6 +216,6 @@ function demoTest() {
    "",
    (j) => j === 0,
  )}
- <p class="note">Whole shares matter at ${usd(capital)}. The benchmark allocates ${usd(capital * 0.15)} to D, but at $200 a share it can buy only seven shares. The spare $100 stays in cash before fees.</p></section>
+ <p class="note">Whole shares matter at ${amount(capital)}. The benchmark allocates ${amount(capital * 0.15)} to D, which buys ${benchmarkD} shares at $200 after cash checks. The remaining ${money(capital * 0.15 - 200 * benchmarkD)} stays in cash.</p></section>
  ${msg("One hypothetical month", "A, B, C and D move +4%, −2%, +1% and −8%. E and F stay flat. Cash earns no interest. One month cannot establish a track record.", "caution")}`
 }

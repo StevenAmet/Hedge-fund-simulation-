@@ -2,14 +2,14 @@
 
 import streamlit as st
 
-from .cards import HELP, budget, metrics, order, table, usd
+from .cards import HELP, budget, label_usd, metrics, order, table, usd
 from .engine import FACTORS, RETAIL_CAPITAL, reconcile
-from .example import example_inputs, simulate_month, tutorial
+from .example import balance_cents, example_inputs, simulate_month, tutorial
 
 STEPS = ("Mandate", "Momentum", "Value", "Quality", "Combine", "Backtest", "Orders", "Review")
 MENU = [f"{i:02} · {step}" for i, step in enumerate(STEPS, 1)]
 TITLES = (
-    "Your $10,000 portfolio",
+    "Your {} portfolio",
     "Rank price momentum",
     "Find value in earnings",
     "Measure business quality",
@@ -29,7 +29,31 @@ def go(index):
     st.session_state.step = MENU[index % len(MENU)]
 
 
+def balance_control():
+    raw = st.text_input(
+        "Starting balance (USD)",
+        value=str(RETAIL_CAPITAL),
+        key="starting_balance",
+        placeholder="e.g. 5,000.50",
+        help="Enter an amount such as 5000, $5,000.50 or 5k. Changing the balance resizes the sample share counts and clears order checks. Your scores and position limit stay the same.",
+    )
+    try:
+        cents = balance_cents(raw)
+    except ValueError as exc:
+        st.error(str(exc))
+        return None
+    if cents != st.session_state.get("last_cents"):
+        st.session_state.last_cents = cents
+        st.session_state.balance_revision = st.session_state.get("balance_revision", 0) + 1
+        for key in list(st.session_state):
+            if key.startswith("sim_") and "_account_" in key:
+                del st.session_state[key]
+    return cents / 100
+
+
 def widget(name):
+    if name.startswith(("held_", "pending_", "check_", "cash_")):
+        name = f"account_{st.session_state.balance_revision}_{name}"
     return f"sim_{st.session_state.get('revision', 0)}_{name}"
 
 
@@ -41,9 +65,9 @@ def reset():
             del st.session_state[key]
 
 
-def inputs(cash):
+def inputs(cash, capital):
     """Use edits from previous steps even while their widgets are hidden."""
-    frame = example_inputs(start_in_cash=cash)
+    frame = example_inputs(start_in_cash=cash, capital=capital)
     for field in ("held", "p1", "p12", "eps", "gp", "assets"):
         if field == "held" and cash:
             continue
@@ -56,26 +80,28 @@ def inputs(cash):
     return frame
 
 
-def mandate(data, cash):
+def mandate(data, cash, capital):
     left, right = st.columns([1.35, 1], gap="medium")
     with left, st.container(border=True):
         st.subheader(
             "Starting holdings",
             anchor=False,
-            help="The account is worth $10,000. Each whole share you enter uses part of that balance. The rest starts as cash.",
+            help="The example starts with 20% in A, 10% in B, 10% in C and 40% in D, rounded down to whole shares. Any unspent amount remains in cash. Edit the quantities to try a different mix.",
         )
         if cash:
             st.write(
-                "You start with **$10,000 in cash** and no shares. Switch to Existing shares to enter quantities or go to Momentum to edit a price."
+                f"You start with **{label_usd(capital)} in cash** and no shares. Switch to Existing shares to enter quantities or go to Momentum to edit a price."
             )
         else:
-            st.caption("Enter whole shares. Press Enter or tap outside a field to update cash.")
+            st.caption(
+                "Set your balance first, then edit whole shares. Changing the balance resets these quantities."
+            )
             cols = st.columns(2, wrap=False)
             for i, (s, r) in enumerate(data.iterrows()):
                 cols[i % 2].number_input(
                     f"{s} shares · ${r.close:,.0f}",
                     0,
-                    10_000,
+                    None,
                     int(r.held),
                     1,
                     key=widget(f"held_{s}"),
@@ -83,16 +109,16 @@ def mandate(data, cash):
                     help=f"Stock {s} is priced at {usd(r.close)}. You currently hold {usd(r.close * r.held)}. Enter 0 for no shares.",
                 )
         invested = (data.close * data.held).sum()
-        if invested <= RETAIL_CAPITAL:
+        if invested <= capital:
             st.html(
                 f'<div class="hf-cash"><span>Shares <b>{usd(invested)}</b></span>'
-                f"<span>Cash left <b>{usd(RETAIL_CAPITAL - invested)}</b></span></div>"
+                f"<span>Cash left <b>{usd(capital - invested)}</b></span></div>"
             )
     with right:
-        budget()
+        budget(capital)
 
 
-def factor(ledger, i):
+def factor(ledger, i, capital):
     field = FACTORS[i]
     title, a, first, b, second = FACTS[i]
     ordered = ledger.sort_values(field + "_rank")
@@ -129,7 +155,9 @@ def factor(ledger, i):
     with y, st.container(border=True):
         one, two = ordered.index[:2]
         st.subheader(f"{one} and {two} take the top two places", anchor=False, help=HELP["Rank"])
-        st.write("Each receives a $1,500 allocation before the position limit.")
+        st.write(
+            f"Each receives a 15% allocation of **{usd(0.15 * capital)}** before the position limit."
+        )
 
         def fmt(v):
             return f"${v:,.2f}m" if i == 2 else usd(v)
@@ -151,7 +179,7 @@ def factor(ledger, i):
         )
 
 
-def combine(ledger, cap):
+def combine(ledger, cap, capital):
     left, right = st.columns(2, gap="medium")
     with left, st.container(border=True):
         st.slider(
@@ -167,12 +195,10 @@ def combine(ledger, cap):
         cash = 1 - ledger.target.sum()
         st.metric(
             "Cash target",
-            usd(RETAIL_CAPITAL * cash),
+            usd(capital * cash),
             help="This includes the original 10% reserve and the excess from overlapping selections, before fees and whole-share rounding.",
         )
-        st.caption(
-            f"{cash:.0%} stays in cash. Each stock can receive up to {usd(RETAIL_CAPITAL * cap)}."
-        )
+        st.caption(f"{cash:.0%} stays in cash. Each stock can receive up to {usd(capital * cap)}.")
     with right, st.container(border=True):
         stock = st.selectbox(
             "Stock to stress",
@@ -195,9 +221,9 @@ def combine(ledger, cap):
             / 100
         )
         r = ledger.loc[stock]
-        st.write(f"Loss before the limit **{usd(r.raw * RETAIL_CAPITAL * shock)}**")
+        st.write(f"Loss before the limit **{usd(r.raw * capital * shock)}**")
         st.write(
-            f"Loss after the limit **{usd(r.target * RETAIL_CAPITAL * shock)}** ({shock * r.target:.1%} of the account)"
+            f"Loss after the limit **{usd(r.target * capital * shock)}** ({shock * r.target:.1%} of the account)"
         )
     st.subheader("Where the strategies overlap", anchor=False, help=HELP["Votes"])
     table(
@@ -217,7 +243,7 @@ def combine(ledger, cap):
                 int(r.votes),
                 f"{r.raw:.0%}",
                 f"{r.target:.0%}",
-                usd(RETAIL_CAPITAL * r.target),
+                usd(capital * r.target),
                 *["15%" if r[k + "_rank"] <= 2 else "—" for k in FACTORS],
             )
             for s, r in ledger.iterrows()
@@ -229,20 +255,22 @@ def combine(ledger, cap):
     )
 
 
-def backtest(data, cap):
+def backtest(data, cap, capital):
     rows, values = [], []
     for fee in (10, 20):
         for equal in (False, True):
-            ledger, result = simulate_month(data, cap, equal=equal, fee_bps=fee)
+            ledger, result = simulate_month(data, cap, capital=capital, equal=equal, fee_bps=fee)
             traded = (ledger.order.abs() * ledger.close).sum()
             values.append(result["final"])
+            if equal and fee == 10:
+                benchmark_d = int(ledger.at["D", "shares"])
             rows.append(
                 (
                     "Equal weight" if equal else "Fund",
                     f"{fee / 100:.2f}%",
-                    f"{result['final'] / RETAIL_CAPITAL - 1:.3%}",
+                    f"{result['final'] / capital - 1:.3%}",
                     usd(result["final"]),
-                    f"{traded / RETAIL_CAPITAL:.1%}",
+                    f"{traded / capital:.1%}",
                     usd(result["fees"]),
                 )
             )
@@ -265,14 +293,14 @@ def backtest(data, cap):
     st.subheader("What if trading costs double?", anchor=False, help=HELP["Fee rate"])
     table(["Portfolio", "Fee rate", "Net return", "End value", "Turnover", "Fees"], rows)
     st.write(
-        "The benchmark aims for $1,500 in each stock. D costs $200, so only seven whole shares fit. The remaining $100 stays in cash before fees."
+        f"The benchmark targets {usd(0.15 * capital)} per stock. At $200 per share it holds {benchmark_d} shares of D after cash checks, leaving {usd(0.15 * capital - 200 * benchmark_d)} of that allocation in cash."
     )
     st.caption(
         "This is one hypothetical month. A moves +4%, B −2%, C +1% and D −8%. E and F stay flat. Neither account earns dividends or interest."
     )
 
 
-def orders(ledger, totals):
+def orders(ledger, totals, capital):
     st.subheader("Rebalance worksheet", anchor=False, help=HELP["Order"])
     table(
         ["Stock", "Held", "Shares", "Order", "Trade size", "Fees", "Share price"],
@@ -291,11 +319,11 @@ def orders(ledger, totals):
     )
     r = ledger.loc["D"]
     st.caption(
-        f"D’s target of {usd(r.target * RETAIL_CAPITAL)} at {usd(r.close)} per share gives {int(r.shares)} whole shares after cash checks. You held {int(r.held)}."
+        f"D’s target of {usd(r.target * capital)} at {usd(r.close)} per share gives {int(r.shares)} whole shares after cash checks. You held {int(r.held)}."
     )
     left, right = st.columns(2, gap="medium")
     with left, st.container(border=True):
-        cash = RETAIL_CAPITAL - (ledger.held * ledger.close).sum()
+        cash = capital - (ledger.held * ledger.close).sum()
         traded = ledger.order * ledger.close
         st.metric(
             "Cash after fees",
@@ -346,12 +374,12 @@ def orders(ledger, totals):
             )
 
 
-def review(ledger, totals, cap):
+def review(ledger, totals, cap, capital):
     final = totals["final"]
     net = ledger.pnl - ledger.fee
     metrics(
         [
-            ("Net change", final - RETAIL_CAPITAL, HELP["Net change"]),
+            ("Net change", final - capital, HELP["Net change"]),
             ("Ending equity", final, HELP["End value"]),
             (
                 "Closing cash",
@@ -371,7 +399,7 @@ def review(ledger, totals, cap):
         ],
     )
     st.write(
-        f"**{usd(final - totals['cash'])}** in shares plus **{usd(totals['cash'])}** in cash equals **{usd(final)}**. The account returned **{final / RETAIL_CAPITAL - 1:.3%}** after fees."
+        f"**{usd(final - totals['cash'])}** in shares plus **{usd(totals['cash'])}** in cash equals **{usd(final)}**. The account returned **{final / capital - 1:.3%}** after fees."
     )
     st.download_button(
         "Export ledger",
@@ -423,7 +451,9 @@ def walkthrough():
     st.html("""<div class="hf-banner"><div><span class="hf-icon" aria-hidden="true">↗</span>
       <b>Hedge Fund Simulation</b></div><span>Paper only</span></div>""")
     with st.container(key="controls"):
-        step_col, start_col = st.columns(2, gap="medium")
+        amount_col, step_col, start_col = st.columns([1, 1, 1.25], gap="medium")
+        with amount_col:
+            capital = balance_control()
         selected = step_col.selectbox(
             "Step",
             MENU,
@@ -439,35 +469,41 @@ def walkthrough():
             key="start",
             required=True,
             width="stretch",
-            help="Existing shares lets you enter current holdings. All cash starts with a $10,000 deposit and no shares. Switching back restores your quantities.",
+            help="Existing shares lets you enter current holdings. All cash starts with your entire deposit and no shares. Switching back restores your quantities.",
         )
+    if capital is None:
+        return None
     step = MENU.index(selected)
     cash = opening == "All cash"
     cap = st.session_state.get(widget("cap"), 30) / 100
-    data = inputs(cash)
+    data = inputs(cash, capital)
     st.html(
-        f'<div class="hf-title"><small>STEP {step + 1:02} / 08 &nbsp; · &nbsp; RETAIL INVESTOR</small><h1>{TITLES[step]}</h1></div>'
+        f'<div class="hf-title"><small>STEP {step + 1:02} / 08 &nbsp; · &nbsp; RETAIL INVESTOR</small><h1>{TITLES[step].format(label_usd(capital))}</h1></div>'
     )
     if step == 0:
-        mandate(data, cash)
+        mandate(data, cash, capital)
     try:
-        ledger, totals = simulate_month(data, cap)
+        ledger, totals = simulate_month(data, cap, capital=capital)
     except ValueError as exc:
         st.error(str(exc))
         if step:
             st.button("Edit starting holdings", on_click=go, args=(0,), type="primary")
         st.button("Reset inputs", on_click=reset)
         return
+    if not ledger.shares.any() and step in (0, 7):
+        st.info(
+            "No whole shares fit the current targets. Unused money stays in cash. You can try another balance above."
+        )
     if 1 <= step <= 3:
-        factor(ledger, step - 1)
+        factor(ledger, step - 1, capital)
     elif step == 4:
-        combine(ledger, cap)
+        combine(ledger, cap, capital)
     elif step == 5:
-        backtest(data, cap)
+        backtest(data, cap, capital)
     elif step == 6:
-        orders(ledger, totals)
+        orders(ledger, totals, capital)
     elif step == 7:
-        review(ledger, totals, cap)
+        review(ledger, totals, cap, capital)
     with st.container(horizontal=True, horizontal_alignment="right", key="paging"):
         if step:
             st.button("Back", on_click=go, args=(step - 1,))
@@ -477,16 +513,18 @@ def walkthrough():
             on_click=go,
             args=(step + 1,),
         )
-    with st.expander("Answer key · Original example"):
-        _, answer = tutorial(start_in_cash=cash)
+    with st.expander("Answer key · Default rankings"):
+        sample, answer = tutorial(start_in_cash=cash, capital=capital)
         st.write(
-            f"The **{opening}** preset uses the original share counts, scores and 30% limit. Opening this panel leaves your edits in place."
+            f"This uses **{label_usd(capital)}** with the **{opening}** preset, default rankings and a 30% limit. It leaves your edits in place."
         )
         st.write(
-            "Momentum selects A and D, value selects B and D, and quality selects C and D. The cap reduces D from $4,500 to $3,000. The cash target is $2,500 before costs."
+            f"Momentum selects A and D, value selects B and D, and quality selects C and D. The cap reduces D from {usd(0.45 * capital)} to {usd(0.30 * capital)}. Cash starts with a target of {usd(0.25 * capital)} before fees and whole-share rounding."
         )
+        counts = ", ".join(f"{s} {n}" for s, n in sample.shares.items())
+        st.write(f"**Shares after trading** · {counts}")
         st.write(
-            f"After trading, A, B, C and D hold 15, 30, 15 and 15 shares. Fees are **{usd(answer['fees'])}** and cash is **{usd(answer['cash'])}**. The shares lose $195 before fees, leaving **{usd(answer['final'])}**."
+            f"Price changes contribute **{usd(sample.pnl.sum())}**. Fees are **{usd(answer['fees'])}** and cash after orders is **{usd(answer['cash'])}**. The account closes at **{usd(answer['final'])}**."
         )
     with st.expander("Data and method"):
         st.write(
@@ -501,5 +539,6 @@ def walkthrough():
     st.button(
         "Reset inputs",
         on_click=reset,
-        help="Restore the example for the selected starting point, including the original shares, prices, earnings and 30% cap.",
+        help="Keep this balance and starting point. Restore the sample quantities, prices, earnings and 30% limit.",
     )
+    return capital

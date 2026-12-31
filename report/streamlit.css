@@ -101,3 +101,7 @@
   .hf-cash b { font-size: 1.04rem }
   .hf-grid td, .hf-grid th { padding: 10px 8px }
 }
+.hf-budget strong, .hf-cash b, .hf-title h1, .hf-parts b { overflow-wrap: anywhere }
+.hf-parts span, .hf-cash { gap: .75rem; flex-wrap: wrap }
+.hf-budget strong { font-size: clamp(1.45rem, 3.9vw, 2.3rem) }
+.st-key-controls [data-testid="stTextInput"] input { font-size: 1rem; font-weight: 600 }

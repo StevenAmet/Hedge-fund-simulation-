@@ -10,7 +10,7 @@ if (!source.smurfit || !source.decade) {
 
 const steps = ["Mandate", "Momentum", "Value", "Quality", "Combine", "Backtest", "Orders", "Review"]
 const titles = [
-  "Your $10,000 portfolio",
+  "Your portfolio",
   "Rank price momentum",
   "Find value in earnings",
   "Measure business quality",
@@ -56,6 +56,7 @@ const period = () => (demo() ? "Example month" : month(row().month))
 const pad = (i) => String(i).padStart(2, "0")
 const money = (x) => usd(x + 0, 2),
   change = (x) => `<span class="${tone(x)}">${sign(x) + money(x)}</span>`
+const amount = (x) => money(x).replace(/\.00$/, "")
 const tag = (x) => `<span class="tag">${x}</span>`
 const compact = (x) => (Math.abs(x) >= 1e9 ? usd(x / 1e9, 2) + "bn" : usd(x / 1e6, 1) + "m")
 const sum = (a, f) => a.reduce((z, x) => z + f(x), 0)
@@ -158,7 +159,7 @@ function render() {
     (demo() ? (step === 0 ? "Retail investor" : fromCash ? "All cash start" : "Existing shares")
       : basket === "smurfit" ? "Smurfit basket" : "Separate 10-year study")
   $("kicker").insertAdjacentHTML("beforeend", help(step === 0 ? "Investment mandate" : titles[step]))
-  $("title").textContent = !demo() && step === 0 ? "Your portfolio" : titles[step]
+  $("title").textContent = demo() && step === 0 ? `Your ${amount(capital)} portfolio` : titles[step]
   const showMonths = !demo() && step !== 0 && step !== 5 && d().months.length > 0
   $("month").innerHTML = !showMonths
     ? ""

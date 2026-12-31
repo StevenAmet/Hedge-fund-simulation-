@@ -4,6 +4,7 @@ import json
 from base64 import b64encode
 from pathlib import Path
 
+from .engine import RETAIL_CAPITAL
 from .example import lesson_data
 from .inputs import ROOT
 
@@ -28,11 +29,13 @@ def read_studies(dest: Path = ROOT / "output") -> dict:
         return {}
 
 
-def render_dashboard(dest: Path = ROOT / "output", *, historical=False) -> str:
+def render_dashboard(
+    dest: Path = ROOT / "output", *, historical=False, capital=RETAIL_CAPITAL
+) -> str:
     """Always provide the six-stock exercise, even in a fresh clone."""
     payload = read_studies(dest) or {"names": {}}
     payload["initialStudy"] = "smurfit" if historical and "smurfit" in payload else "demo"
-    payload.update(lesson_data())
+    payload.update(lesson_data(capital))
     data = json.dumps(payload, allow_nan=False, separators=(",", ":"), default=float)
     data = data.replace("</", "<\\/")
 
@@ -64,9 +67,9 @@ def render_dashboard(dest: Path = ROOT / "output", *, historical=False) -> str:
     return html
 
 
-def export(dest: Path = ROOT / "output"):
+def export(dest: Path = ROOT / "output", *, capital=RETAIL_CAPITAL):
     dest.mkdir(parents=True, exist_ok=True)
-    html = render_dashboard(dest)
+    html = render_dashboard(dest, capital=capital)
     path = dest / "Hedge-Fund-Simulation.html"
     path.write_text(html, encoding="utf-8")
     return path
